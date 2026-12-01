@@ -29,20 +29,22 @@ def curve(kf):  # [(t, v...)] -> f(t) smooth, monotone between keyframes, flat b
 
 # story: each scene runs from its start until the click that leaves it (relative seconds)
 SCENES = [
-  dict(url='index.html', dur=17.11, click=(1269, 29),
-       scroll=[(0.0, 0), (1.84, 0), (3.128, 1250), (4.232, 2240), (5.244, 3140), (6.256, 4040), (7.268, 4940), (8.004, 5640), (8.556, 6156), (10.672, 9000), (11.224, 9600), (11.776, 10150), (13.432, 10230), (14.168, 10750), (14.904, 10900), (15.548, 11900), (16.1, 12100), (16.652, 12720)],
-       mouse=[(0.0, 1200, 640), (0.736, 1190, 630), (1.38, 330, 165), (2.208, 345, 168), (3.128, 760, 520), (7.912, 780, 520), (8.556, 1000, 600), (11.408, 1000, 600), (12.236, 540, 330), (13.432, 575, 340), (14.352, 1000, 300), (14.904, 1060, 320), (15.64, 720, 600), (16.192, 735, 610), (16.836, 1269, 29)]),
-  dict(url='values.html', dur=6.58, click=(1356, 29), figures=(0.1, 2.2),
-       scroll=[(0, 0), (2.3, 0), (3.119, 900), (4.393, 900), (5.121, 1800)],
-       mouse=[(0, 1269, 29), (0.3, 1269, 29), (1.6, '.v-desc .hl'), (2.3, '.v-desc .hl'), (3.21, 700, 650), (3.665, '.value .kw'), (4.393, '.value .kw'), (4.757, 200, 760), (5.303, '.value:nth-of-type(2) .kw'), (6.031, '.value:nth-of-type(2) .kw'), (6.486, 1356, 29)]),
+  # hero: the cursor rests on "digital products" (blue words lean on hover) and leaves; case cards get ~1.6 s each
+  dict(url='index.html', dur=21.7, click=(1269, 29),
+       scroll=[(0, 0), (3.2, 0), (4.6, 1250), (6.0, 2240), (6.6, 2290), (7.6, 3140), (8.2, 3190), (9.2, 4040), (9.8, 4090), (10.8, 4940), (11.4, 4990), (12.2, 5640), (12.8, 6156), (15.1, 9000), (15.7, 9600), (16.271, 10150), (17.7, 10230), (18.5, 10750), (19.3, 10900), (20.0, 11900), (20.6, 12100), (21.2, 12720)],
+       mouse=[(0, 1200, 640), (0.7, 1190, 630), (1.5, 560, 168), (2.1, 640, 170), (2.9, 700, 172), (3.4, 760, 330), (4.6, 760, 520), (12.1, 780, 520), (12.8, 1000, 600), (15.9, 1000, 600), (16.629, 540, 330), (17.7, 575, 340), (18.7, 1000, 300), (19.3, 1060, 320), (20.1, 720, 600), (20.7, 735, 610), (21.4, 1269, 29)]),
+  # Who am I: figures run in, then every Movement photo, the LinkedIn quote, every Learning photo
+  dict(url='values.html', dur=12.1, click=(1356, 29), figures=(0.1, 2.2),
+       scroll=[(0, 0), (2.3, 0), (3.1, 900), (6.0, 900), (6.7, 1800), (7.7, 1800), (8.6, 3600)],
+       mouse=[(0, 1269, 29), (0.3, 1269, 29), (1.6, '.v-desc .hl'), (2.3, '.v-desc .hl'), (3.0, 600, 640), (3.3, '.value:nth-of-type(1) .kw@0'), (3.75, '.value:nth-of-type(1) .kw@0'), (4.0, '.value:nth-of-type(1) .kw@1'), (4.45, '.value:nth-of-type(1) .kw@1'), (4.7, '.value:nth-of-type(1) .kw@2'), (5.15, '.value:nth-of-type(1) .kw@2'), (5.4, '.value:nth-of-type(1) .kw@3'), (5.85, '.value:nth-of-type(1) .kw@3'), (6.2, 300, 760), (6.9, '.value:nth-of-type(2) .kw@0'), (7.6, '.value:nth-of-type(2) .kw@0'), (8.0, 400, 600), (8.8, '.value:nth-of-type(4) .kw@0'), (9.25, '.value:nth-of-type(4) .kw@0'), (9.5, '.value:nth-of-type(4) .kw@1'), (9.95, '.value:nth-of-type(4) .kw@1'), (10.2, '.value:nth-of-type(4) .kw@2'), (10.65, '.value:nth-of-type(4) .kw@2'), (10.9, '.value:nth-of-type(4) .kw@3'), (11.35, '.value:nth-of-type(4) .kw@3'), (12.0, 1356, 29)]),
   # Testing opens on hover, then a click on Discovery: the stack plays its leave animation (480 ms) and loads the folder page
   dict(url='skills.html', dur=3.0, click='[data-s=discovery] .sf-tab', soft=True,
        scroll=[(0, 0), (0.6, 0), (1.4, 330)],
        mouse=[(0, 1356, 29), (0.8, 1000, 330), (1.4, '[data-s=testing] .sf-tab'), (2.0, '[data-s=testing] .sf-tab'), (2.6, '[data-s=discovery] .sf-tab'), (3.0, '[data-s=discovery] .sf-tab')]),
   # the sticky notes lift as the cursor runs over them
-  dict(url='skill-discovery.html', dur=3.0,
+  dict(url='skill-discovery.html', dur=2.9,
        scroll=[(0, 0), (0.4, 0), (1.0, 220)],
-       mouse=[(0, 206, 470), (0.5, 230, 420), (1.0, '.note@0'), (1.45, '.note@1'), (1.9, '.note@2'), (2.35, '.note@3'), (3.0, '.note@3')]),
+       mouse=[(0, 206, 470), (0.5, 230, 420), (1.0, '.note@0'), (1.45, '.note@1'), (1.9, '.note@2'), (2.35, '.note@3'), (2.9, '.note@3')]),
 ]
 
 FIG_JS = """() => [...document.querySelectorAll('canvas.sport')].map(c => { const r = c.getBoundingClientRect();
