@@ -5,7 +5,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 from playwright.sync_api import sync_playwright
 
-FPS, BASE = 60, 'http://localhost:8765/'
+FPS, BASE = 60, 'http://localhost:8766/'  # rserve.py: Range requests, so videos can seek
 OUT = 'frames'; os.makedirs(OUT, exist_ok=True)
 STEP = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 
@@ -29,22 +29,23 @@ def curve(kf):  # [(t, v...)] -> f(t) smooth, monotone between keyframes, flat b
 
 # story: each scene runs from its start until the click that leaves it (relative seconds)
 SCENES = [
-  # hero: the cursor rests on "digital products" (blue words lean on hover) and leaves; case cards get ~1.6 s each
-  dict(url='index.html', dur=21.7, click=(1269, 29),
-       scroll=[(0, 0), (3.2, 0), (4.6, 1250), (6.0, 2240), (6.6, 2290), (7.6, 3140), (8.2, 3190), (9.2, 4040), (9.8, 4090), (10.8, 4940), (11.4, 4990), (12.2, 5640), (12.8, 6156), (15.1, 9000), (15.7, 9600), (16.271, 10150), (17.7, 10230), (18.5, 10750), (19.3, 10900), (20.0, 11900), (20.6, 12100), (21.2, 12720)],
-       mouse=[(0, 1200, 640), (0.7, 1190, 630), (1.5, 560, 168), (2.1, 640, 170), (2.9, 700, 172), (3.4, 760, 330), (4.6, 760, 520), (12.1, 780, 520), (12.8, 1000, 600), (15.9, 1000, 600), (16.629, 540, 330), (17.7, 575, 340), (18.7, 1000, 300), (19.3, 1060, 320), (20.1, 720, 600), (20.7, 735, 610), (21.4, 1269, 29)]),
+  # hero: the cursor rests on "digital products" (blue words lean on hover) and leaves; the first case (InteleTravel) holds
+  # until its video has played 4 s, the next cards swipe by at ~1.6 s each
+  dict(url='index.html', dur=23.4, click=(1269, 29),
+       scroll=[(0, 0), (3.2, 0), (4.6, 1250), (5.6, 2340), (9.3, 2380), (10.3, 3240), (10.9, 3290), (11.9, 4140), (12.5, 4190), (13.5, 5040), (14.1, 5090), (14.9, 5640), (15.5, 6156), (17.8, 9000), (18.4, 9600), (18.971, 10150), (19.8, 10230), (20.6, 10750), (21.0, 10900), (21.7, 11900), (22.3, 12100), (22.9, 12720)],
+       mouse=[(0, 1200, 640), (0.7, 1190, 630), (1.5, 560, 168), (2.1, 640, 170), (2.9, 700, 172), (3.4, 760, 330), (4.6, 760, 520), (14.8, 780, 520), (15.5, 1000, 600), (18.6, 1000, 600), (19.179, 540, 330), (19.8, 575, 340), (20.7, 1000, 300), (21.0, 1060, 320), (21.8, 720, 600), (22.4, 735, 610), (23.1, 1269, 29)]),
   # Who am I: figures run in, then every Movement photo, the LinkedIn quote, every Learning photo
-  dict(url='values.html', dur=12.1, click=(1356, 29), figures=(0.1, 2.2),
-       scroll=[(0, 0), (2.3, 0), (3.1, 900), (6.0, 900), (6.7, 1800), (7.7, 1800), (8.6, 3600)],
-       mouse=[(0, 1269, 29), (0.3, 1269, 29), (1.6, '.v-desc .hl'), (2.3, '.v-desc .hl'), (3.0, 600, 640), (3.3, '.value:nth-of-type(1) .kw@0'), (3.75, '.value:nth-of-type(1) .kw@0'), (4.0, '.value:nth-of-type(1) .kw@1'), (4.45, '.value:nth-of-type(1) .kw@1'), (4.7, '.value:nth-of-type(1) .kw@2'), (5.15, '.value:nth-of-type(1) .kw@2'), (5.4, '.value:nth-of-type(1) .kw@3'), (5.85, '.value:nth-of-type(1) .kw@3'), (6.2, 300, 760), (6.9, '.value:nth-of-type(2) .kw@0'), (7.6, '.value:nth-of-type(2) .kw@0'), (8.0, 400, 600), (8.8, '.value:nth-of-type(4) .kw@0'), (9.25, '.value:nth-of-type(4) .kw@0'), (9.5, '.value:nth-of-type(4) .kw@1'), (9.95, '.value:nth-of-type(4) .kw@1'), (10.2, '.value:nth-of-type(4) .kw@2'), (10.65, '.value:nth-of-type(4) .kw@2'), (10.9, '.value:nth-of-type(4) .kw@3'), (11.35, '.value:nth-of-type(4) .kw@3'), (12.0, 1356, 29)]),
+  dict(url='values.html', dur=11.1, click=(1356, 29), figures=(0.1, 2.2),
+       scroll=[(0, 0), (2.3, 0), (3.1, 900), (5.5, 900), (6.2, 1800), (7.1, 1800), (8.0, 3600)],
+       mouse=[(0, 1269, 29), (0.3, 1269, 29), (1.6, '.v-desc .hl'), (2.3, '.v-desc .hl'), (3.0, 600, 640), (3.3, '.value:nth-of-type(1) .kw@0'), (3.66, '.value:nth-of-type(1) .kw@0'), (3.86, '.value:nth-of-type(1) .kw@1'), (4.22, '.value:nth-of-type(1) .kw@1'), (4.42, '.value:nth-of-type(1) .kw@2'), (4.78, '.value:nth-of-type(1) .kw@2'), (4.98, '.value:nth-of-type(1) .kw@3'), (5.34, '.value:nth-of-type(1) .kw@3'), (5.7, 300, 760), (6.35, '.value:nth-of-type(2) .kw@0'), (7.05, '.value:nth-of-type(2) .kw@0'), (7.45, 400, 600), (8.2, '.value:nth-of-type(4) .kw@0'), (8.56, '.value:nth-of-type(4) .kw@0'), (8.76, '.value:nth-of-type(4) .kw@1'), (9.12, '.value:nth-of-type(4) .kw@1'), (9.32, '.value:nth-of-type(4) .kw@2'), (9.68, '.value:nth-of-type(4) .kw@2'), (9.88, '.value:nth-of-type(4) .kw@3'), (10.24, '.value:nth-of-type(4) .kw@3'), (11.0, 1356, 29)]),
   # Testing opens on hover, then a click on Discovery: the stack plays its leave animation (480 ms) and loads the folder page
-  dict(url='skills.html', dur=3.0, click='[data-s=discovery] .sf-tab', soft=True,
-       scroll=[(0, 0), (0.6, 0), (1.4, 330)],
-       mouse=[(0, 1356, 29), (0.8, 1000, 330), (1.4, '[data-s=testing] .sf-tab'), (2.0, '[data-s=testing] .sf-tab'), (2.6, '[data-s=discovery] .sf-tab'), (3.0, '[data-s=discovery] .sf-tab')]),
+  dict(url='skills.html', dur=2.7, click='[data-s=discovery] .sf-tab', soft=True,
+       scroll=[(0, 0), (0.5, 0), (1.2, 330)],
+       mouse=[(0, 1356, 29), (0.7, 1000, 330), (1.2, '[data-s=testing] .sf-tab'), (1.7, '[data-s=testing] .sf-tab'), (2.3, '[data-s=discovery] .sf-tab'), (2.7, '[data-s=discovery] .sf-tab')]),
   # the sticky notes lift as the cursor runs over them
-  dict(url='skill-discovery.html', dur=2.9,
-       scroll=[(0, 0), (0.4, 0), (1.0, 220)],
-       mouse=[(0, 206, 470), (0.5, 230, 420), (1.0, '.note@0'), (1.45, '.note@1'), (1.9, '.note@2'), (2.35, '.note@3'), (2.9, '.note@3')]),
+  dict(url='skill-discovery.html', dur=2.6,
+       scroll=[(0, 0), (0.4, 0), (0.9, 220)],
+       mouse=[(0, 206, 470), (0.45, 230, 420), (0.9, '.note@0'), (1.3, '.note@1'), (1.7, '.note@2'), (2.1, '.note@3'), (2.6, '.note@3')]),
 ]
 
 FIG_JS = """() => [...document.querySelectorAll('canvas.sport')].map(c => { const r = c.getBoundingClientRect();

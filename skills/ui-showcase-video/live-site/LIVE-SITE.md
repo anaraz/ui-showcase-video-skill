@@ -13,7 +13,8 @@ Ask (one message): site URL (or repo to serve locally), scene order (pages, whic
 (default ≤30 s), backdrop colour, any element that should break out of the screen (figures, logo, product). Confirm, then build.
 
 ## 2. Serve and survey
-- Serve the site locally if possible (`python3 -m http.server`) so capture is fast and offline-safe (web fonts still need network).
+- Serve the site locally with `rserve.py <dir> <port>` (Range requests). `python3 -m http.server` has no Range support:
+  `<video>` can't seek, every site video stays frozen on its first frame in the capture. Web fonts still need network.
 - Viewport 1440×900, DSF 1. Get page heights and section tops (`getBoundingClientRect().top + scrollY`), take a few
   screenshots per page to pick scroll stops and hover targets. Note sticky/scroll-driven sections: they need more scroll per second of story.
 
@@ -30,7 +31,8 @@ A screen recording judders and misses frames. Instead render every frame on a pa
     fires `timeupdate`; it never reaches `ended` (sites that auto-scroll on `ended` would fight the script).
   - `scroll-behavior:auto!important`.
 - Per frame: `scrollTo({top, behavior:'instant'})` + dispatch `scroll` → `mouse.move` → `clock.run_for(1000/fps)` →
-  `__sync()` → `screenshot`. ~12 frames/s on 2 cores (1800 frames ≈ 2.5 min).
+  `__sync()` → `screenshot`. ~12 frames/s on 2 cores (1800 frames ≈ 2.5 min); frames with playing videos are slower (a seek per video per frame),
+  so run long captures in the background (`setsid nohup … &`) and poll the frame count.
 - Scroll: PCHIP through keyframes `(t, y)` (monotone, flat holds, no overshoot). Calm = holds of 0.5–1.5 s on each
   section, ≤800 px/s through plain sections; sticky stacks need ~900 px per card.
 - Mouse: keyframes are points or **CSS selectors** resolved live every frame (centre of the first client rect), eased

@@ -8,8 +8,7 @@
   P.pause = function () { if (this.__on) { this.__on = false; this.dispatchEvent(new Event('pause')); } };
   Object.defineProperty(P, 'paused', { get() { return !this.__on; }, configurable: true });
   const seek = (v, t) => new Promise(r => { if (Math.abs(v.currentTime - t) < 1e-3) return r(); const done = () => { v.removeEventListener('seeked', done); r(); };
-    v.addEventListener('seeked', done); v.currentTime = t; setTimeoutReal(done, 400); });
-  const setTimeoutReal = window.setTimeout.bind(window); // captured before the clock fakes it? (clock installs first; fine either way)
+    v.addEventListener('seeked', done); v.currentTime = t; });
   window.__sync = async () => {
     const now = performance.now();
     for (const a of document.getAnimations()) {
