@@ -35,6 +35,8 @@ A screen recording judders and misses frames. Instead render every frame on a pa
   section, ≤800 px/s through plain sections; sticky stacks need ~900 px per card.
 - Mouse: keyframes are points or **CSS selectors** resolved live every frame (centre of the first client rect), eased
   between. Hover-driven layouts (folders opening, cards moving) shift targets; fixed coordinates miss them.
+- Clicks that animate before navigating (JS `setTimeout` → `location.href`): `soft=True` — click, keep filming frames
+  until `pg.url` changes (catch the context-destroyed error), then wait for load. Mouse selectors accept `sel@i` for the i-th match.
 - Clicks that navigate: `with pg.expect_navigation(): pg.mouse.click(...)`, wait `networkidle`; the clock stays paused,
   so the next frame is the new page at its own t=0 (hard cut, like real navigation).
 - The site's own custom cursor is filmed as part of the page (real hover states). Without one, draw a cursor in composite.
