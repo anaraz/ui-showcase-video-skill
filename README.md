@@ -11,6 +11,10 @@ The UI is never redrawn — only exported Figma pixels are animated. Missing sta
 3. Exports frames and components, builds a deterministic HTML animation, checks it with contact sheets.
 4. Renders an HD preview with motion blur; after approval renders the full video in 4K.
 
+## Sub-skills
+
+- `live-site/` — film a deployed website (no Figma) frame by frame on a paused clock and put it on a calm stage, with elements that can run out of the screen. See `live-site/LIVE-SITE.md`.
+
 ## Requirements
 
 - Claude with skills enabled and the **Figma connector** connected
