@@ -21,6 +21,7 @@ button{font:inherit;color:inherit}
 .steps button{flex:none;font-size:13px;color:var(--mute);background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 10px;white-space:nowrap;cursor:pointer}
 .steps button.on{color:var(--ink);background:var(--panel2);border-color:var(--line)}
 .steps button.done{color:var(--ink)}
+.go:disabled{opacity:.35;cursor:not-allowed}
 .go{flex:none;font-weight:600;font-size:14px;padding:9px 16px;border-radius:9px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;min-height:38px}
 /* step area */
 .st{padding:16px 0 14px}
@@ -64,6 +65,23 @@ textarea{min-height:72px;resize:vertical}
 .btn{font-size:14px;font-weight:600;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;min-height:38px}
 .sum{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}.sum li{margin:3px 0}
 pre{background:var(--panel2);border-radius:10px;padding:12px;font-size:12px;overflow:auto;max-height:220px;margin:0;color:#c9c9d1}
+/* define */
+.def{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,600px),1fr));gap:18px 10px}
+.sec h3{font-size:15px;font-weight:600;margin:0 16px 2px}
+.sec .sub{margin:0 16px 10px;font-size:13px}
+.sec .row{padding-bottom:2px}
+.card.sm{width:clamp(170px,14vw,200px)}
+.card.sm .d{min-height:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{font-size:14px;padding:7px 14px;border-radius:8px;border:0;background:transparent;color:var(--mute);cursor:pointer}
+.seg button.on{background:var(--panel2);color:var(--ink)}
+.req{color:var(--acc);font-weight:600}
+.tbox{position:relative}
+.tbox textarea{padding-right:52px;min-height:96px}
+.mic{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center}
+.mic svg{width:16px;height:16px}
+.mic.rec{background:var(--acc);border-color:var(--acc)}
+.miss{font-size:13px;color:var(--mute);white-space:nowrap}
 /* builder */
 .bld{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:10px}
 .mon{padding:10px;display:grid;gap:8px;align-content:start}
@@ -127,7 +145,7 @@ pre{background:var(--panel2);border-radius:10px;padding:12px;font-size:12px;over
 .ab .cursor{width:5%;aspect-ratio:.8;z-index:9}
 .ab .phone{width:15%;height:72%;top:14%;border-radius:12%/6%;background:#f4f4f7;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.5)}
 .ab .phone.dev{border:3px solid #050506;box-shadow:0 0 0 1px #3a3a42,0 10px 26px rgba(0,0,0,.5)}
-@media(max-width:860px){.bld{grid-template-columns:minmax(0,1fr)}.bar h1{display:none}.form{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.bld{grid-template-columns:minmax(0,1fr)}.bar h1,.miss{display:none}.form{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.card,.media video{transition:none}}
 </style>
 
@@ -135,7 +153,7 @@ pre{background:var(--panel2);border-radius:10px;padding:12px;font-size:12px;over
   <div class="pn bar">
     <h1>Showreel builder</h1>
     <nav class="steps" id="steps" aria-label="Steps"></nav>
-    <button class="go" id="go">Start video</button>
+    <span class="miss" id="miss"></span><button class="go" id="go" disabled>Start render</button>
   </div>
   <section class="pn st" id="step"></section>
   <section class="bld">
@@ -253,62 +271,82 @@ const OPT={
 const PACE={calm:1.15,crisp:.9,bold:.8};
 const CAMTR={calm:'fade',dynamic:'whip',editorial:'cut'};
 let uid=0;
-const S={step:0,cat:'all',target:30,character:'calm',platform:'desktop',mobileFrame:'device',camera:'calm',purpose:'portfolio',
+const S={step:0,cat:'all',target:30,character:'calm',platform:'desktop',mobileFrame:'device',camera:'calm',purpose:'website',src:'figma',
   def:Object.fromEntries(LIB.map(x=>[x.k,x.dur])),custom:{},blocks:[],t:0,playing:false,hot:null,
   figma:'',live:'',refs:'',files:[],comments:''};
 const mk=k=>({id:++uid,k,dur:S.def[k],tr:CAMTR[S.camera],trSet:false});
 const r1=x=>Math.round(x*2)/2;
 LIB.forEach(x=>S.def[x.k]=r1(x.dur*PACE[S.character]));
 S.blocks=['logo','flow','typing','success','tour','charts','theme','outro'].map(mk);
-const STEPS=['Character','Screens','Camera','Content','Sources'];
+const STEPS=['Define','Content','Sources'];
 const total=()=>S.blocks.reduce((a,b)=>a+b.dur,0);
 const fmt=(s,f)=>{s=Math.max(0,s);const m=Math.floor(s/60),x=s%60;return m+':'+(f?x.toFixed(1).padStart(4,'0'):String(Math.floor(x)).padStart(2,'0'))};
 
 /* ================= step area ================= */
 function media(prev,clip){return `<span class="media">${MODE=='clips'&&clip?`<img src="clips/${clip}.jpg" alt=""><video muted loop playsinline preload="none" data-src="clips/${clip}.webm"></video>`:`<span class="ab" data-ab="${prev}"></span>`}</span>`;}
-function optRow(key){return `<div class="row">${OPT[key].map(([v,b,d,prev])=>`<div class="card${S[key]==v?' sel':''}" tabindex="0" role="button" aria-pressed="${S[key]==v}" data-set="${key}" data-v="${v}">${media(prev,null)}<b>${b}</b><span class="d">${d}</span></div>`).join('')}</div>`;}
+function optRow(key,cls){return `<div class="row">${OPT[key].map(([v,b,d,prev])=>`<div class="card${cls?' '+cls:''}${S[key]==v?' sel':''}" tabindex="0" role="button" aria-pressed="${S[key]==v}" data-set="${key}" data-v="${v}">${media(prev,null)}<b>${b}</b><span class="d">${d}</span></div>`).join('')}</div>`;}
 function renderStep(){
   $('steps').innerHTML=STEPS.map((s,i)=>`<button data-go="${i}" class="${i==S.step?'on':i<S.step?'done':''}">${i+1}. ${s}</button>`).join('');
   const nx=S.step<STEPS.length-1?`<div class="next">${S.step?'<button class="btn" data-go="'+(S.step-1)+'">Back</button>':''}<button class="btn" data-go="${S.step+1}">Next</button></div>`:'';
   let h='';
-  if(S.step==0)h=`<div class="sth"><div><h2>What is the product like?</h2><p class="sub">Sets the pace: default block lengths, easing and how hard the camera moves.</p></div></div>${optRow('character')}`;
-  if(S.step==1)h=`<div class="sth"><div><h2>Which screens?</h2><p class="sub">Mobile adds phone framing to the phone scenes.</p></div></div>${optRow('platform')}${S.platform!='desktop'?`<div class="sth" style="padding-top:14px"><div><h2 style="font-size:17px">Phone look</h2></div></div>${optRow('mobileFrame')}`:''}`;
-  if(S.step==2)h=`<div class="sth"><div><h2>Camera and transitions</h2><p class="sub">Sets the default transition between blocks. You can still change each diamond on the storyboard.</p></div></div>${optRow('camera')}`;
-  if(S.step==3){const cnt={};S.blocks.forEach(b=>cnt[b.k]=(cnt[b.k]||0)+1);
+  if(S.step==0){const sec=(t,d,key,cls)=>`<div class="sec"><h3>${t}</h3><p class="sub">${d}</p>${optRow(key,cls)}</div>`;
+    h=`<div class="sth"><div><h2>Define the video</h2><p class="sub">Character, screens and motion. Every choice updates the storyboard below.</p></div></div>
+    <div class="def">${sec('Product character','Sets the pace and default block lengths.','character','sm')}${sec('Camera and transitions','Sets the default transition between blocks.','camera','sm')}
+    ${sec('Screens','Desktop window, phones or both.','platform','sm')}${S.platform!='desktop'?sec('Phone look','How phone screens are framed.','mobileFrame','sm'):''}
+    <div class="sec"><h3>Where it goes</h3><p class="sub">Tunes pacing for a page that autoplays or a feed people scroll past.</p><div style="padding:0 16px"><div class="seg">${[['website','Website'],['social','Social media']].map(([v,l])=>`<button data-pur="${v}" class="${S.purpose==v?'on':''}">${l}</button>`).join('')}</div></div></div></div>`;}
+  if(S.step==1){const cnt={};S.blocks.forEach(b=>cnt[b.k]=(cnt[b.k]||0)+1);
     h=`<div class="sth"><div><h2>Motion library</h2><p class="sub">Hover to play. Click a card to add it, use the counter for more than one, set its default length. Or drag a card onto the track.</p></div><div class="cats">${CATS.map(([k,l])=>`<button data-cat="${k}" class="${S.cat==k?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="row">${LIB.filter(x=>S.cat=='all'||x.c==S.cat).map(x=>`<div class="card${cnt[x.k]?' sel':''}" tabindex="0" role="button" data-add="${x.k}" draggable="true">${media(x.k,x.clip)}<b>${x.b}</b><span class="d">${x.d}</span>
       <span class="foot"><span class="stp" title="Default length"><button data-dur="${x.k}" data-s="-1" aria-label="Shorter">−</button><span>${S.def[x.k].toFixed(1)} s</span><button data-dur="${x.k}" data-s="1" aria-label="Longer">+</button></span>
       <span class="stp n" title="Times in the video"><button data-cnt="${x.k}" data-s="-1" aria-label="Remove one">−</button><span>${cnt[x.k]||0}</span><button data-cnt="${x.k}" data-s="1" aria-label="Add one">+</button></span></span></div>`).join('')}</div>`;}
-  if(S.step==4)h=`<div class="sth"><div><h2>Sources and references</h2><p class="sub">Nothing renders until you approve the storyboard. Draft first, then HD at 1920×1080, 60 fps. 4K after your OK.</p></div></div>
+  if(S.step==2)h=`<div class="sth"><div><h2>Sources</h2><p class="sub">Nothing renders until you approve the storyboard. Draft first, then HD at 1920×1080, 60 fps. 4K after your OK.</p></div></div>
     <div class="form">
-      <div><label for="figma">Figma links <small>flows, components, logo</small></label><textarea id="figma" placeholder="https://www.figma.com/design/…">${esc(S.figma)}</textarea>
-      <label for="live">Live site <small>optional, recorded with real scroll and hover</small></label><input type="text" id="live" value="${esc(S.live)}" placeholder="https://">
-      <label>Where it goes</label><div class="chips" id="purpose">${[['portfolio','Portfolio or case'],['dribbble','Dribbble'],['linkedin','LinkedIn'],['investors','Investors or launch']].map(([v,l])=>`<button data-pur="${v}" class="${S.purpose==v?'on':''}">${l}</button>`).join('')}</div></div>
-      <div><label for="refs">References and your own effects <small>links or files</small></label><textarea id="refs" placeholder="https://dribbble.com/shots/…">${esc(S.refs)}</textarea>
-      <div class="drop" id="drop" tabindex="0">Drop screen recordings or images, or click to choose<input type="file" id="file" multiple hidden></div><ul class="files" id="files"></ul>
-      <p class="note">Want a motion that isn't in the library? Add a reference here and describe it below. Claude rebuilds it as a new block, uses it in this video and adds it to your library for next time.</p></div>
-      <div class="full"><label for="cm">Anything else</label><textarea id="cm" placeholder="Flow order, screens to skip, brand colour for the stage, the effect you want from the reference…">${esc(S.comments)}</textarea></div>
-      <div><label>What happens after Start</label><ol class="sum"><li>Claude checks your Figma frames and fixes placeholder data, with your OK.</li><li>You get this storyboard back with exact frames for each block.</li><li>Draft video in a few minutes, then HD with motion blur.</li><li>4K only after you approve the HD.</li></ol></div>
-      <div><label>Brief</label><pre id="json"></pre></div>
+      <div><label>Screens from <span class="req">*</span></label><div class="seg" id="srcSeg">${[['figma','Figma links'],['live','Live site']].map(([v,l])=>`<button data-src="${v}" class="${S.src==v?'on':''}">${l}</button>`).join('')}</div>
+        ${S.src=='figma'?`<label for="figma">Figma links <small>flows, components, logo. Put screenshots into Figma too.</small></label><textarea id="figma" placeholder="https://www.figma.com/design/…">${esc(S.figma)}</textarea>`
+        :`<label for="live">Live site URL <small>recorded with real scroll, hover and clicks</small></label><input type="text" id="live" value="${esc(S.live)}" placeholder="https://">`}
+        <label>What happens after Start render</label><ol class="sum"><li>Claude checks your frames and fixes placeholder data, with your OK.</li><li>You get this storyboard back with exact frames for each block.</li><li>Draft video in a few minutes, then HD with motion blur.</li><li>4K only after you approve the HD.</li></ol></div>
+      <div><label for="refs">References and your own effects <small>optional, links or files</small></label><textarea id="refs" placeholder="https://dribbble.com/shots/…">${esc(S.refs)}</textarea>
+        <div class="drop" id="drop" tabindex="0" style="margin-top:8px">Drop screen recordings or images, or click to choose<input type="file" id="file" multiple hidden></div><ul class="files" id="files"></ul>
+        <p class="note">Want a motion that isn't in the library? Add a reference here and describe it below. Claude rebuilds it as a new block, uses it in this video and adds it to your library for next time.</p>
+        <label for="cm">Anything else <small>optional, type or dictate</small></label>
+        <div class="tbox"><textarea id="cm" placeholder="Flow order, screens to skip, brand colour for the stage, the effect you want from the reference…">${esc(S.comments)}</textarea><button class="mic" id="mic" aria-label="Dictate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+        <p class="note" id="micNote" hidden></p></div>
     </div>`;
   $('step').innerHTML=h+nx;
   $('step').querySelectorAll('[data-ab]').forEach(e=>{abMount(e,e.dataset.ab);abIdle(e);});
-  if(S.step==4)bindForm();
+  if(S.step==2)bindForm();
 }
 function bindForm(){
-  const upd=()=>{const j=$('json');if(j)j.textContent=JSON.stringify(brief(),null,2);};
-  [['figma','figma'],['live','live'],['refs','refs'],['cm','comments']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=e.target.value;upd();}));
+  const upd=()=>gate();
+  [['figma','figma'],['live','live'],['refs','refs'],['cm','comments']].forEach(([id,k])=>{const el=$(id);if(el)el.addEventListener('input',e=>{S[k]=e.target.value;upd();});});
+  bindMic();
   const fl=()=>{$('files').innerHTML='';S.files.forEach(n=>{const li=document.createElement('li');li.textContent=n;$('files').appendChild(li);});};
   const add=f=>{for(const x of f)S.files.push(x.name);fl();upd();};const fi=$('file'),dr=$('drop');
   dr.onclick=()=>fi.click();dr.onkeydown=e=>{if(e.key=='Enter'||e.key==' ')fi.click();};fi.onchange=()=>add(fi.files);
   dr.ondragover=e=>{e.preventDefault();dr.classList.add('over');};dr.ondragleave=()=>dr.classList.remove('over');dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');add(e.dataTransfer.files);};
   fl();upd();
 }
+// voice notes: Web Speech API; needs microphone access, which sandboxed previews block
+let rec=null;
+function bindMic(){const b=$('mic'),n=$('micNote');const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  b.onclick=()=>{if(rec){rec.stop();return;}
+    if(!SR){n.hidden=false;n.textContent='Dictation is not supported in this browser. Use Chrome or Edge, or type your note.';return;}
+    try{rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=navigator.language||'en-US';}catch(e){n.hidden=false;n.textContent='Dictation could not start here. Type your note instead.';return;}
+    const base=S.comments?S.comments.replace(/\s*$/,' '):'';
+    rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;S.comments=base+t;$('cm').value=S.comments;gate();};
+    rec.onerror=e=>{n.hidden=false;n.textContent=e.error=='not-allowed'||e.error=='service-not-allowed'?'Microphone is blocked here. It works when the builder runs from Claude Code on your computer. Type your note for now.':'Dictation stopped: '+e.error+'.';};
+    rec.onend=()=>{rec=null;b.classList.remove('rec');b.setAttribute('aria-label','Dictate');};
+    try{rec.start();b.classList.add('rec');b.setAttribute('aria-label','Stop dictation');n.hidden=false;n.textContent='Listening… click the microphone again to stop.';}catch(e){rec=null;}};}
+// Start render needs a storyboard and a source
+function missing(){const m=[];if(!S.blocks.length)m.push('storyboard');
+  if(S.src=='figma'&&!/figma\.com\//.test(S.figma))m.push('Figma link');
+  if(S.src=='live'&&!/^https?:\/\/[^\s.]+\.[^\s]+/.test(S.live.trim()))m.push('site URL');return m;}
+function gate(){const m=missing();$('go').disabled=m.length>0;$('miss').textContent=m.length?'Add '+m.join(' and '):'Ready to render';}
 function brief(){return {version:2,character:S.character,platform:S.platform,mobileFrame:S.platform=='desktop'?null:S.mobileFrame,camera:S.camera,purpose:S.purpose,
   targetSeconds:S.target,totalSeconds:+total().toFixed(2),
   storyboard:S.blocks.map((b,i)=>({block:b.k,seconds:b.dur,transitionToNext:i<S.blocks.length-1?b.tr:null})),
-  sources:{figma:S.figma.split(/\s+/).filter(Boolean),liveUrl:S.live.trim()||null},
-  references:{links:S.refs.split(/\s+/).filter(Boolean),files:S.files},comments:S.comments.trim(),
+  source:S.src=='figma'?{type:'figma',links:S.figma.split(/\s+/).filter(Boolean)}:{type:'live',url:S.live.trim()},
+  references:{links:S.refs.split(/\s+/).filter(Boolean),files:S.files},notes:S.comments.trim(),
   output:{ratio:'16:9',draft:'1920x1080@30, no blur',hd:'1920x1080@60, motion blur',final:'3840x2160@60 after approval',format:'mp4'}};}
 
 // step events
@@ -317,6 +355,7 @@ stepEl.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){S.step=+g.dataset.go;renderStep();return;}
   const c=e.target.closest('[data-cat]');if(c){S.cat=c.dataset.cat;renderStep();return;}
   const pu=e.target.closest('[data-pur]');if(pu){S.purpose=pu.dataset.pur;renderStep();return;}
+  const sr=e.target.closest('[data-src]');if(sr){S.src=sr.dataset.src;renderStep();gate();return;}
   const du=e.target.closest('[data-dur]');if(du){const k=du.dataset.dur;S.def[k]=clamp(r1(S.def[k]+.5*du.dataset.s),.5,10);S.custom[k]=1;S.blocks.forEach(b=>{if(b.k==k&&!b.trim)b.dur=S.def[k];});renderStep();draw();return;}
   const cn=e.target.closest('[data-cnt]');if(cn){const k=cn.dataset.cnt;if(+cn.dataset.s>0)addBlock(k);else{const i=S.blocks.map(b=>b.k).lastIndexOf(k);if(i>=0)S.blocks.splice(i,1);}renderStep();draw();return;}
   const st=e.target.closest('[data-set]');if(st){setOpt(st.dataset.set,st.dataset.v);return;}
@@ -350,7 +389,7 @@ function draw(){
   $('meta').textContent=`${T.toFixed(1)} s · ${S.blocks.length} blocks${Math.abs(over)>.05?` · ${over>0?over.toFixed(1)+' s over':(-over).toFixed(1)+' s left'}`:''}`;
   $('fit').innerHTML=[15,30,45,60].map(v=>`<button data-fit="${v}" class="${S.target==v?'on':''}">${v} s</button>`).join('');
   $('td').textContent=fmt(T);shown=null;frame();
-  const j=$('json');if(j)j.textContent=JSON.stringify(brief(),null,2);
+  gate();
 }
 $('fit').onclick=e=>{const b=e.target.closest('[data-fit]');if(!b)return;const v=+b.dataset.fit;const k=v/(total()||1);S.target=v;S.blocks.forEach(x=>x.dur=Math.max(.5,Math.round(x.dur*k*4)/4));draw();};
 const lane=$('lane');
@@ -414,11 +453,11 @@ $('ruler').addEventListener('click',e=>{S.t=clamp((e.clientX-$('ruler').getBound
 new ResizeObserver(()=>draw()).observe($('sc'));
 $('steps').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){S.step=+g.dataset.go;renderStep();}});
 $('go').onclick=async()=>{
-  if(S.step!=4){S.step=4;renderStep();return;}
+  if(missing().length)return;
   const txt='Make a UI showcase video with this brief:\n```json\n'+JSON.stringify(brief(),null,2)+'\n```';
   if(location.hostname=='localhost'||location.hostname=='127.0.0.1'){try{await fetch('/brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(brief())});$('cur').innerHTML='<b>Sent to Claude.</b> You can close this tab.';return;}catch(e){}}
-  try{await navigator.clipboard.writeText(txt);$('cur').innerHTML='<b>Brief copied.</b> Paste it into your chat with Claude.';}catch(e){$('cur').innerHTML='<b>Copy blocked here.</b> Select the brief on the Sources step and copy it.';}
+  try{await navigator.clipboard.writeText(txt);$('cur').innerHTML='<b>Brief copied.</b> Paste it into your chat with Claude.';}catch(e){$('cur').innerHTML='<b>Copy blocked here.</b> Open the builder from Claude Code to send it.';}
 };
-renderStep();draw();
+renderStep();draw();gate();
 }
 </script>
