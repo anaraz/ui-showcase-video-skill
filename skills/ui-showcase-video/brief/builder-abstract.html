@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Showreel Builder Abstract</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -313,6 +314,7 @@ function renderStep(){
         <p class="note" id="micNote" hidden></p></div>
     </div>`;
   $('step').innerHTML=h+nx;
+  const bld=document.querySelector('.bld');const showB=S.step==1;if(!showB&&S.playing)toggle();bld.hidden=!showB;if(showB)draw();
   $('step').querySelectorAll('[data-ab]').forEach(e=>{abMount(e,e.dataset.ab);abIdle(e);});
   if(S.step==2)bindForm();
 }
@@ -328,15 +330,17 @@ function bindForm(){
 }
 // voice notes: Web Speech API; needs microphone access, which sandboxed previews block
 let rec=null;
+const HINT="Voice input isn't working here. Dictate your note to Claude in the chat, then paste the text into this field.";
 function bindMic(){const b=$('mic'),n=$('micNote');const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   b.onclick=()=>{if(rec){rec.stop();return;}
-    if(!SR){n.hidden=false;n.textContent='Dictation is not supported in this browser. Use Chrome or Edge, or type your note.';return;}
-    try{rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=navigator.language||'en-US';}catch(e){n.hidden=false;n.textContent='Dictation could not start here. Type your note instead.';return;}
+    if(!SR){n.hidden=false;n.textContent=HINT;return;}
+    try{rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=navigator.language||'en-US';}catch(e){n.hidden=false;n.textContent=HINT;return;}
+    let failed=false,heard=false;
     const base=S.comments?S.comments.replace(/\s*$/,' '):'';
-    rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;S.comments=base+t;$('cm').value=S.comments;gate();};
-    rec.onerror=e=>{n.hidden=false;n.textContent=e.error=='not-allowed'||e.error=='service-not-allowed'?'Microphone is blocked here. It works when the builder runs from Claude Code on your computer. Type your note for now.':'Dictation stopped: '+e.error+'.';};
-    rec.onend=()=>{rec=null;b.classList.remove('rec');b.setAttribute('aria-label','Dictate');};
-    try{rec.start();b.classList.add('rec');b.setAttribute('aria-label','Stop dictation');n.hidden=false;n.textContent='Listening… click the microphone again to stop.';}catch(e){rec=null;}};}
+    rec.onresult=e=>{heard=true;let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;S.comments=base+t;$('cm').value=S.comments;gate();};
+    rec.onerror=e=>{n.hidden=false;n.textContent=HINT;failed=true;};
+    rec.onend=()=>{if(!heard&&!failed){n.hidden=false;n.textContent=HINT;}rec=null;b.classList.remove('rec');b.setAttribute('aria-label','Dictate');};
+    try{rec.start();b.classList.add('rec');b.setAttribute('aria-label','Stop dictation');n.hidden=false;n.textContent='Listening… click the microphone again to stop.';}catch(e){rec=null;n.hidden=false;n.textContent=HINT;}};}
 // Start render needs a storyboard and a source
 function missing(){const m=[];if(!S.blocks.length)m.push('storyboard');
   if(S.src=='figma'&&!/figma\.com\//.test(S.figma))m.push('Figma link');
