@@ -50,13 +50,30 @@ Figma editing notes (use_figma): load figma-use skill; `setCurrentPageAsync` fir
 
 ## 5. Build the animation (single HTML page, deterministic)
 
-One `index.html` at 1920×1080. Each scene = a `.layer` (full-screen div) containing a `.cam` div; content laid out on a 1920×1200 plane (2x export scaled by 2/3). Everything is driven by `window.render(t)` — no CSS transitions or timers — so any frame renders exactly.
+One `index.html` at 1920×1080 built on the engine — do not rewrite helpers. Copy `engine/runtime.js` and `engine/runtime.css` next to the page (or link them), then:
 
-Helpers:
-- `P(t,a,b)` progress clamp; easings `io` (cubic in-out), `ioq` (quint in-out, whips), `ox` (expo out), `oq`, `ob` (back out, pops), `iq`.
-- `K(t, [[t0,[cx,cy,scale,rotX,rotZ]],[t1,[...],ease],...])` keyframe interpolator.
-- `cam(el,[cx,cy,s,rx,rz])` → `translate(960,540) rotateX rotateZ scale translate(-cx,-cy)`.
-- `frame(parent,src)`, `crop(parent,src,[x,y,w,h])` (background-position crop of the same export → lift elements, rows, toasts), `pressFx`, `cursor()` SVG.
+```html
+<link rel="stylesheet" href="runtime.css">
+<div id="stage"><div id="bg"></div><div id="grid"></div></div>
+<script src="runtime.js"></script>
+<script>
+SR.install();                                   // helpers become globals
+SR.setup({W:1440,H:900,def:[720,450,1.1],base:'assets/',ext:'.webp'});
+const s=sscene('flow','home');                  // screen + overlay + cursor
+addPress(s,3.35,[8,118,136,28,8]);              // darkening inside the button shape
+window.render=t=>{ only('flow'); runScene(s,t,{imgs:[[0,'home'],[3.5,'next']],cam:[[0,DEF],[3,[900,300,1.4]]],cur:[[0.2,[700,600]],[3.2,[69,131],oc]]}); };
+</script>
+```
+
+Screens are 2x exports shown at 1x on a W×H plane (1440×900 for desktop). Everything is driven by `window.render(t)` — no CSS transitions or timers — so any frame renders exactly. Full working example: `examples/inteletravel/index.html` (52.5 s).
+
+Engine API (`SR.*`, globals after `install()`):
+- Time: `P(t,a,b)`, `K(t,keys)` keyframes `[[t0,[v..]],[t1,[v..],ease]]`; easings `io` (camera), `ioq` (whips, sweeps), `oc` (cursor, reveals), `oq` (drawers), `ox`, `ic` (logo zoom in), `ob` (pops), `lin`.
+- Camera: `cam(el,[cx,cy,s])`, `cam3(el,[cx,cy,s,rotX,rotZ])` for tilted collages.
+- DOM: `scr`, `crop(parent,src,[x,y,w,h])` (cut from any export at the same plane position), `box`, `vis`, `el`, `url`.
+- Scenes: `scene(id)`, `sscene(id,first)`, `addPress`, `runScene(s,t,{imgs,cam,cur,upd})`, `only(...ids)`, `whip(a,b,t,t0)`.
+- Recipes: `rowsBuild/rowsUpd`, `popUpd`, `badgeUpd`, `drawer/drawerUpd`, `typeUpd`, `sweep`, `barsBuild/barsUpd`, `ringBuild/ringUpd`, `logo/logoUpd`, `preload`.
+- Tools in `scripts/`: `stills.js` (frames at timestamps), `sheet.py` (contact sheet), `segments.py` (render segment list), `runseg.sh` (resumable segment render), `render.js`.
 
 Patterns that worked:
 - **Intro collage**: frames/components on a tilted plane (rotX ~44°, rotZ ~-24°, scale .34) easing to flat full screen; floating components fly outward.
@@ -80,8 +97,9 @@ Render stills with a small Playwright script (`window.render(t)` → screenshot)
 
 ## 7. Render — HD first, 4K after approval
 
+0. **Draft (optional, fast)**: `node scripts/render.js page.html draft.mp4 30 1 0 <frames@30fps>` — no motion blur, for approving the story and timing before the slow renders.
 1. **HD preview (1920×1080, 60 fps, motion blur)** of the full video → send to the user for review. Iterate in HD; for changes to one section, render that section as a separate clip for approval, then merge.
-2. **Only after the user confirms the HD version**: render the full video in **4K** (3840×2160, `deviceScaleFactor:2` in the page options, same motion-blur settings). Optionally offer a ~7 s 4K test first. 4K full blur takes ~20 min per 7 s on 2 cores (~2–2.5 h for 45 s) — tell the user the estimate.
+2. **Only after the user confirms the HD version**: render the full video in **4K** (3840×2160: run the same segments with `SCALE=2`, same motion-blur settings). Optionally offer a ~7 s 4K test first. 4K full blur takes ~20 min per 7 s on 2 cores (~2–2.5 h for 45 s) — tell the user the estimate.
 
 Use `scripts/render.js` (Playwright + ffmpeg): renders SB sub-frames per frame across a shutter, averages with `tmix`, writes H.264.
 
@@ -89,7 +107,8 @@ Use `scripts/render.js` (Playwright + ffmpeg): renders SB sub-frames per frame a
 
 - Argument order: `html out fps sub f0 f1 shutter` — double-check when calling by hand.
 - Split the timeline into segments (≤300 frames). Normal: SB=6, shutter 1. Fast moves (whips, logo zoom): SB 12–16, shutter 0.5–0.6. Generate the list with a small Python script from the fast intervals.
-- Run 2 in parallel: `cat segs.txt | xargs -P 2 -I{} ./runseg.sh "{}"`, then `ffmpeg -f concat -safe 0 -i list.txt -c copy out.mp4`. Run in background, monitor with an until-loop.
+- `python3 scripts/segments.py <seconds> "a-b,c-d"` writes `segs.txt`/`list.txt` from the fast intervals.
+- Run 2 in parallel: `export PAGE=/abs/index.html; cat segs.txt | xargs -P 2 -I{} scripts/runseg.sh "{}"`, then `ffmpeg -f concat -safe 0 -i list.txt -c copy out.mp4`. Run in background, monitor with an until-loop.
 - Fixing one part: re-render only the segments covering it and re-concat.
 - Background jobs stop at 2 h: on restart, check which segments have the full frame count (`ffprobe -count_packets`) and render only missing ones.
 - Transparent output on request: PNG frames with `omitBackground:true` + transparent body; encode ProRes 4444 (`prores_ks -profile:v 4444 -pix_fmt yuva444p10le`) and VP9 WebM (`yuva420p`); verify alpha by decoding a frame.

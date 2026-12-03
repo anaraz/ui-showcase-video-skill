@@ -1,0 +1,25 @@
+/* ui-showcase-video runtime styles. Colours of the stage live in presets; override --bg-* per video. */
+:root{
+  --bg-a:#F8F7F9; --bg-b:#F1F0F4; --bg-c:#ECEBF0;
+  --glow:rgba(255,255,255,1); --accent-glow:rgba(213,0,50,.06);
+  --grid:rgba(30,30,60,.05);
+  --shadow:0 30px 80px rgba(40,30,60,.14),0 2px 6px rgba(40,30,60,.08);
+  --radius:12px;
+}
+html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:var(--bg-a)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden}
+#bg{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 30% 20%,var(--glow) 0%,rgba(255,255,255,0) 70%),radial-gradient(ellipse 60% 55% at 85% 90%,var(--accent-glow) 0%,rgba(0,0,0,0) 70%),linear-gradient(160deg,var(--bg-a) 0%,var(--bg-b) 60%,var(--bg-c) 100%)}
+#grid{position:absolute;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:96px 96px;background-position:48px 36px;-webkit-mask-image:radial-gradient(ellipse 60% 60% at 50% 50%,#000 20%,transparent 100%)}
+.L{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;display:none}
+.L.on{display:block}
+.cam{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.scr{position:absolute;background-repeat:no-repeat;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.crop{position:absolute;background-repeat:no-repeat}
+.box{position:absolute}
+.ph{position:absolute;background-repeat:no-repeat;border-radius:44px;box-shadow:0 40px 90px rgba(40,30,60,.18),0 2px 8px rgba(40,30,60,.1);border:10px solid #fff}
+#logoL{position:absolute;inset:0;display:none}
+#logo{position:absolute;left:960px;top:540px;background-repeat:no-repeat}
+.cur{position:absolute;width:24px;height:30px;transform-origin:3px 2px;pointer-events:none;z-index:50}
+.cur svg{display:block;width:24px;height:30px}
+.press{position:absolute;background:#000;opacity:0;border-radius:8px;z-index:40}
+.dim{position:absolute;left:0;top:0;background:#000;opacity:0}

@@ -1,0 +1,195 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../skills/ui-showcase-video/engine/runtime.css">
+<style>:root{--accent-glow:rgba(213,0,50,.06)}</style>
+</head><body>
+<div id="stage"><div id="bg"></div><div id="grid"></div></div>
+<script src="../../skills/ui-showcase-video/engine/runtime.js"></script>
+<script>
+/* InteleTravel advisor platform — 52.5 s, 16:9, light stage.
+   Story: logo → collage → Home → flight → stays search → hotel → event → ride → proposal
+          → Management → Clients → Reporting → Learning + dark/high-contrast → Resources/Settings/Help → mobile → logo */
+SR.install();
+SR.setup({W:1440,H:900,def:[720,450,1.1],base:'assets/',ext:'.webp'});
+const W=1440,H=900;
+logo({src:'logo',w:560,h:112,origin:'14% 50%'});
+
+// ===== collage (intro & outro) =====
+const COLL_A=[['home',0,0],['fl1',-1650,-1050],['st0',0,-1050],['hd0',1650,-1050],['pr1',-1650,0],['mg0',1650,0],['rp0',-1650,1050],['le1',0,1050],['ce1',1650,1050]];
+const COLL_B=[['pr1',0,0],['ce1',-1650,-1050],['rp1',0,-1050],['st3',1650,-1050],['mg2',-1650,0],['home',1650,0],['cl0',-1650,1050],['rs2',0,1050],['hd3',1650,1050]];
+const sA=scene('collA');for(const [s,x,y] of COLL_A)scr(sA.c,s,x,y);
+const sB=scene('collB');for(const [s,x,y] of COLL_B)scr(sB.c,s,x,y);
+const FAR=[720,450,.13,44,-24],FLAT=[720,450,1.1,0,0];
+
+// ===== home =====
+const sHome=sscene('home','home');addPress(sHome,3.35,[8,118,136,28,8]);
+// ===== flights =====
+const sFl=sscene('fl','fl0');
+addPress(sFl,4.5,[1136,213,163,36,18]);addPress(sFl,5.6,[1200,463,174,30,15]);addPress(sFl,6.65,[1174,727,110,30,15]);
+const flRows=rowsBuild(sFl,'fl1',[[238,212,1182,318],[238,530,1182,318]],[234,205,1190,695]);
+const flBadge=crop(sFl.over,'fl3',[1380,30,30,30]);
+// ===== planner (stays search) =====
+const sPl=sscene('pl','pl1');
+const plSide=crop(sPl.over,'fl3',[0,0,232,900]);
+addPress(sPl,8.15,[346,180,520,40,20]);addPress(sPl,9.45,[350,236,512,44,6]);addPress(sPl,10.05,[1249,361,28,28,14]);addPress(sPl,10.45,[1217,401,28,28,14]);addPress(sPl,10.95,[1266,257,24,24,12]);addPress(sPl,11.2,[1266,257,24,24,12]);addPress(sPl,11.6,[1143,180,158,40,20]);
+const plType=crop(sPl.over,'pl3',[384,186,90,28]);
+const plDrop=crop(sPl.over,'pl3',[346,216,520,220]);
+// ===== stays =====
+const sSt=sscene('st','st0');
+const stRows=rowsBuild(sSt,'st0',[[238,163,764,238],[238,411,764,238],[238,659,764,241]],[234,158,770,742]);
+const stPop=crop(sSt.over,'st3',[1117,386,263,266]);
+addPress(sSt,13.35,[1128,420,240,195,10]);
+// ===== hotel details & drawer =====
+const sHd=sscene('hd','hd0');
+const hdBadge=crop(sHd.over,'hd2',[1380,30,30,30]);
+const hdDr=drawer(sHd,'hd3',904);
+addPress(sHd,14.95,[1352,26,40,34,17]);addPress(sHd,16.2,[1234,120,100,26,13]);
+// ===== events =====
+const sEv=sscene('ev','ev0');
+const evRows=rowsBuild(sEv,'ev0',[[238,163,764,238],[238,411,764,238],[238,659,764,241]],[234,158,770,742]);
+const evBadge=crop(sEv.over,'ev3',[1380,30,30,30]);
+addPress(sEv,17.2,[823,349,160,30,15]);addPress(sEv,18.05,[1032,627,380,36,18]);
+// ===== rides =====
+const sRd=sscene('rd','rd0');
+const rdRows=rowsBuild(sRd,'rd0',[[238,262,764,240],[238,510,764,240],[238,758,764,142]],[234,255,770,645]);
+const rdBadge=crop(sRd.over,'rd2',[1380,30,30,30]);
+const rdDr=drawer(sRd,'rd3',902);
+addPress(sRd,19.9,[808,450,174,30,15]);addPress(sRd,21.0,[1352,26,40,34,17]);addPress(sRd,22.1,[910,832,230,38,8]);
+// ===== proposal =====
+const sPr=sscene('pr','pr1');
+const prModal=crop(sPr.over,'pr0',[956,358,450,512]);prModal.style.borderRadius='14px';prModal.style.boxShadow='0 24px 60px rgba(0,0,0,.18)';
+addPress(sPr,23.3,[1296,800,80,32,8]);addPress(sPr,26.45,[8,158,136,28,8]);
+// ===== management =====
+const sMg=sscene('mg','mg0');
+const mgBars=barsBuild(sMg,'mg0',[802,886,979,1073,1166,1260,1354].map(x=>[x-10,282,20,280]));
+const mgRows=rowsBuild(sMg,'mg2',[[258,405,1140,150],[258,567,1140,166],[258,741,1140,159]],[250,400,1160,500]);
+addPress(sMg,28.2,[362,96,118,30,15]);addPress(sMg,29.3,[8,195,136,28,8]);
+// ===== clients =====
+const sCl=sscene('cl','cl0');
+const clRows=rowsBuild(sCl,'cl0',[0,1,2,3,4,5,6,7].map(k=>[258,413+56*k,1150,56]),[250,408,1170,492]);
+addPress(sCl,30.4,[258,415,1150,52,6]);addPress(sCl,31.6,[8,233,136,28,8]);
+// ===== reporting =====
+const sRp=sscene('rp','rp0');
+const rpRing=ringBuild(sRp,'rp0',1270,599,78,62);
+const rpBars=barsBuild(sRp,'rp1',[[281,76],[372,77],[464,76],[554,77],[646,77],[739,76],[831,76],[922,78]].map(([x,w])=>[x,262,w,174]));
+const rpRows=rowsBuild(sRp,'rp2',[0,1,2,3,4,5,6,7].map(k=>[255,300+56*k,1150,56]),[250,296,1160,456]);
+const rpDr=drawer(sRp,'rp4',763);
+addPress(sRp,32.9,[338,98,126,26,13]);addPress(sRp,33.9,[470,98,74,26,13]);addPress(sRp,34.7,[1246,175,128,32,8]);
+// ===== learning + themes =====
+const sLe=sscene('le','le0');
+const ceDark=scr(sLe.c,'ce1');ceDark.style.boxShadow='none';
+const ceHC=scr(sLe.c,'ce2');ceHC.style.boxShadow='none';
+sLe.c.appendChild(sLe.cur);
+addPress(sLe,37.0,[340,87,78,26,13]);addPress(sLe,37.75,[418,87,114,26,13]);addPress(sLe,38.5,[540,87,118,26,13]);
+// ===== resources + settings + help =====
+const sRs=sscene('rs','rs0');
+const rsMenu=crop(sRs.over,'se0',[160,590,245,290]);rsMenu.style.borderRadius='10px';rsMenu.style.boxShadow='0 16px 40px rgba(0,0,0,.14)';
+const rsDim=box(sRs.over,[0,0,W,H],'rgba(0,0,0,.05)',{backdropFilter:'blur(2px)'});
+const rsDlg=crop(sRs.over,'se1',[355,163,731,590]);rsDlg.style.borderRadius='12px';rsDlg.style.boxShadow='0 24px 70px rgba(0,0,0,.14)';
+addPress(sRs,43.0,[320,87,134,26,13]);addPress(sRs,43.8,[172,852,30,28,8]);addPress(sRs,44.4,[168,728,226,30,6]);
+// ===== mobile =====
+const sMo=scene('mo');
+const phones=[['m1',-470],['m0',0],['m3',470]].map(([s,x])=>el(sMo.c,'ph',{left:(720+x-195)+'px',top:'4px',width:'390px',height:'893px',backgroundImage:url(s),backgroundSize:'390px 893px'}));
+
+// ---------- timeline ----------
+const TOT=52.5;
+const LOGO={hold:0.8,inEnd:1.8,inFade:[1.25,1.75],outStart:50.9,outEnd:51.6,outFade:[50.95,51.4],scale:10};
+
+window.render=function(t){
+  t=clamp(t,0,TOT);logoUpd(t,LOGO);
+  if(t<2.6){only('collA');cam3(sA.c,K(t,[[1.0,FAR],[2.6,FLAT,io]]));sA.L.style.opacity=t<1.0?0:P(t,1.0,1.45);return;}
+  if(t<3.7){only('home');runScene(sHome,t,{imgs:[[0,'home']],cam:[[2.6,DEF],[3.7,[700,440,1.12],lin]],cur:[[2.85,[760,620]],[3.25,[69,131],oc]]});return;}
+  if(t<7.35){only('fl');
+    runScene(sFl,t,{imgs:[[0,'fl0'],[4.75,'fl1'],[5.85,'fl2'],[6.85,'fl3']],
+      cam:[[3.7,[700,440,1.12]],[4.45,[920,260,1.45]],[4.75,[920,260,1.45]],[4.76,DEF,lin],[5.5,[1000,420,1.25]],[5.85,[1000,420,1.25]],[5.86,[900,520,1.2],lin],[6.6,[1000,640,1.35]],[6.85,[1000,640,1.35]],[7.35,[1080,340,1.3]]],
+      cur:[[3.75,[300,300]],[4.35,[1217,228],oc],[4.9,[1217,228]],[5.45,[1286,477],oc],[5.95,[1286,477]],[6.5,[1228,742],oc],[6.9,[1228,742]],[7.3,[1300,420],oc]],
+      upd:t=>{rowsUpd(flRows,t,4.8,t>=4.75&&t<5.85);badgeUpd(flBadge,t,6.95);if(t<6.95)vis(flBadge,false);}});
+    return;}
+  if(t<7.9){only('fl','pl');whip('fl','pl',t,7.35);
+    runScene(sFl,t,{imgs:[[0,'fl3']],cam:[[0,[1080,340,1.3]]]});vis(flBadge,false);vis(sFl.cur,false);rowsUpd(flRows,t,0,false);
+    runScene(sPl,t,{imgs:[[0,'pl1']],cam:[[0,DEF]]});vis(sPl.cur,false);vis(plType,false);vis(plDrop,false);vis(plSide,true);return;}
+  if(t<11.8){only('pl');
+    runScene(sPl,t,{imgs:[[0,'pl1'],[8.2,'pl2'],[9.2,'pl3'],[9.6,'pl4'],[10.6,'pl5'],[11.25,'pl6']],
+      cam:[[7.9,DEF],[8.6,[650,300,1.5]],[9.4,[680,310,1.5],lin],[9.9,[1000,330,1.5]],[10.5,[1010,330,1.5],lin],[10.8,[1080,300,1.6]],[11.4,[1090,290,1.6],lin],[11.8,[1000,330,1.45]]],
+      cur:[[7.95,[700,560]],[8.1,[418,200],oc],[8.9,[440,214]],[9.35,[413,252],oc],[9.55,[413,252]],[9.95,[1263,375],oc],[10.15,[1263,375]],[10.38,[1231,415],oc],[10.6,[1231,415]],[10.88,[1277,268],oc],[11.3,[1277,268]],[11.52,[1234,200],oc],[11.8,[1234,200]]],
+      upd:t=>{vis(plSide,true);typeUpd(plType,t,8.3,8.75,90,9.2);
+        const dp=P(t,8.85,9.15);vis(plDrop,t>=8.85&&t<9.2);plDrop.style.opacity=oc(dp);plDrop.style.transform=`translateY(${-8*(1-oc(dp))}px)`;}});
+    return;}
+  if(t<13.55){only('st');
+    runScene(sSt,t,{imgs:[[0,'st0']],cam:[[11.8,[1000,330,1.45]],[12.2,DEF],[13.0,[900,480,1.22]],[13.55,[1000,500,1.35]]],
+      cur:[[11.85,[1234,200]],[12.75,[1247,628],oc],[13.0,[1247,628]],[13.3,[1248,517],oc]],
+      upd:t=>{rowsUpd(stRows,t,11.85,true);popUpd(stPop,t,12.85,.3,'50% 100%');}});
+    return;}
+  if(t<16.4){only('hd');
+    runScene(sHd,t,{imgs:[[0,'hd0'],[14.5,'hd2'],[15.5,'hd3']],cam:[[13.55,[1000,500,1.35]],[14.1,DEF],[14.6,[1050,260,1.3]],[15.0,[1060,250,1.3],lin],[15.5,[1060,420,1.15]],[16.4,[1100,380,1.25]]],
+      cur:[[13.6,[1248,517]],[14.6,[1300,300],lin],[14.85,[1371,44],oc],[15.3,[1371,44]],[16.05,[1279,133],oc]],
+      upd:t=>{badgeUpd(hdBadge,t,14.5);if(t<14.5||t>=15.5)vis(hdBadge,false);drawerUpd(hdDr,t,15.1,15.5);}});
+    return;}
+  if(t<18.7){only('ev');
+    runScene(sEv,t,{imgs:[[0,'ev0'],[17.4,'ev1'],[18.25,'ev3']],cam:[[16.4,[1100,380,1.25]],[16.8,DEF],[17.2,[780,380,1.22]],[17.4,[780,380,1.22]],[17.41,DEF,lin],[18.0,[1100,560,1.3]],[18.7,[1250,300,1.35]]],
+      cur:[[16.45,[1279,133]],[17.05,[903,363],oc],[17.5,[903,363]],[17.95,[1222,643],oc],[18.7,[1300,450],lin]],
+      upd:t=>{rowsUpd(evRows,t,16.45,t<17.4);badgeUpd(evBadge,t,18.3);if(t<18.3)vis(evBadge,false);}});
+    return;}
+  if(t<19.25){only('ev','rd');whip('ev','rd',t,18.7);
+    runScene(sEv,t,{imgs:[[0,'ev3']],cam:[[0,[1250,300,1.35]]]});vis(sEv.cur,false);rowsUpd(evRows,t,0,false);vis(evBadge,false);
+    runScene(sRd,t,{imgs:[[0,'rd0']],cam:[[0,DEF]]});vis(sRd.cur,false);rowsUpd(rdRows,t,19.0,true);vis(rdBadge,false);drawerUpd(rdDr,t,99,99);return;}
+  if(t<22.3){only('rd');
+    runScene(sRd,t,{imgs:[[0,'rd0'],[20.1,'rd1'],[20.6,'rd2'],[21.55,'rd3']],cam:[[19.25,DEF],[19.85,[760,420,1.2]],[20.1,[760,420,1.2]],[20.11,DEF,lin],[20.6,[1150,250,1.3]],[21.0,[1160,240,1.3],lin],[21.5,[1080,600,1.25]],[22.3,[1000,760,1.45]]],
+      cur:[[19.3,[1100,700]],[19.75,[896,465],oc],[20.2,[896,465]],[20.9,[1371,44],oc],[21.4,[1371,44]],[22.0,[1025,851],oc]],
+      upd:t=>{rowsUpd(rdRows,t,19.0,t<20.1);badgeUpd(rdBadge,t,20.6);if(t<20.6||t>=21.55)vis(rdBadge,false);drawerUpd(rdDr,t,21.15,21.55);}});
+    return;}
+  if(t<26.6){only('pr');
+    const ci=[[24.0,'pr2'],[24.6,'pr3'],[25.2,'pr4'],[25.8,'pr5']];
+    runScene(sPr,t,{imgs:[[0,'pr1'],...ci,[26.2,'pr1']],cam:[[22.3,[1000,760,1.45]],[22.8,[1000,560,1.25]],[23.4,[1060,600,1.3],lin],[23.8,[1130,480,1.4]],[25.9,[1150,450,1.45],lin],[26.4,DEF]],
+      cur:[[22.35,[1025,851]],[23.15,[1333,815],oc],[23.5,[1333,815]],[23.9,[1150,560],oc],[24.5,[1180,600],oc],[25.1,[1050,480],oc],[25.7,[1120,640],oc],[26.3,[86,172],oc]],
+      upd:t=>{const p=P(t,22.35,22.7),q=P(t,23.4,23.6);vis(prModal,t>=22.35&&t<23.6);prModal.style.opacity=Math.min(1,p*2.5)*(1-q);prModal.style.transform=`scale(${(.9+.1*ob(p))*(1-.03*q)})`;}});
+    return;}
+  if(t<29.5){only('mg');
+    runScene(sMg,t,{imgs:[[0,'mg0'],[28.4,'mg2']],cam:[[26.6,DEF],[27.6,[1060,420,1.3]],[28.1,[700,300,1.25]],[28.4,[700,300,1.25]],[28.41,DEF,lin],[29.5,[700,520,1.15],lin]],
+      cur:[[26.65,[86,172]],[27.7,[1100,640],io],[28.05,[426,111],oc],[28.6,[426,111]],[29.15,[66,208],oc]],
+      upd:t=>{barsUpd(mgBars,t,26.75,t<28.4,.07,.7);rowsUpd(mgRows,t,28.45,t>=28.4);}});
+    return;}
+  if(t<31.8){only('cl');
+    runScene(sCl,t,{imgs:[[0,'cl0'],[30.6,'cl1']],cam:[[29.5,DEF],[30.3,[760,500,1.2]],[30.6,[760,500,1.2]],[30.61,DEF,lin],[31.8,[700,400,1.15],lin]],
+      cur:[[29.55,[66,208]],[30.25,[346,440],oc],[30.7,[346,440]],[31.45,[75,246],oc]],
+      upd:t=>{rowsUpd(clRows,t,29.55,t<30.6,.05);}});
+    return;}
+  if(t<35.9){only('rp');
+    runScene(sRp,t,{imgs:[[0,'rp0'],[33.1,'rp1'],[34.1,'rp2'],[35.25,'rp4']],cam:[[31.8,DEF],[32.5,[1000,560,1.35]],[32.9,[600,300,1.25]],[33.1,[600,300,1.25]],[33.11,DEF,lin],[33.8,[640,330,1.25]],[34.1,[640,330,1.25]],[34.11,DEF,lin],[34.7,[1100,330,1.25]],[35.9,[1000,420,1.2]]],
+      cur:[[31.85,[75,246]],[32.75,[405,111],oc],[33.3,[405,111]],[33.75,[506,111],oc],[34.2,[506,111]],[34.6,[1310,190],oc],[35.4,[1250,560],lin]],
+      upd:t=>{ringUpd(rpRing,t,31.9,32.7,t<33.1);barsUpd(rpBars,t,33.15,t>=33.1&&t<34.1,.06,.6);
+        rowsUpd(rpRows,t,34.15,t>=34.1&&t<35.25,.05);drawerUpd(rpDr,t,34.85,35.25);}});
+    return;}
+  if(t<36.45){only('rp','le');whip('rp','le',t,35.9);
+    runScene(sRp,t,{imgs:[[0,'rp4']],cam:[[0,[1000,420,1.2]]]});vis(sRp.cur,false);ringUpd(rpRing,t,0,1,false);barsUpd(rpBars,t,0,false);rowsUpd(rpRows,t,0,false);drawerUpd(rpDr,t,99,99);
+    runScene(sLe,t,{imgs:[[0,'le0']],cam:[[0,DEF]]});vis(sLe.cur,false);vis(ceDark,false);vis(ceHC,false);return;}
+  if(t<41.8){only('le');
+    runScene(sLe,t,{imgs:[[0,'le0'],[37.2,'le1'],[37.95,'le3'],[38.7,'ce0']],cam:[[36.45,DEF],[36.9,[560,300,1.3]],[38.7,[600,300,1.3],lin],[39.2,DEF],[41.8,[760,430,1.16],lin]],
+      cur:[[36.5,[700,500]],[36.9,[379,100],oc],[37.3,[379,100]],[37.65,[475,100],oc],[38.05,[475,100]],[38.4,[598,100],oc],[38.8,[598,100]],[39.2,[900,560],oc]],
+      upd:t=>{sweep(ceDark,P(t,39.4,40.0));sweep(ceHC,P(t,40.6,41.2));vis(sLe.cur,t<39.4);}});
+    return;}
+  if(t<42.35){only('le','rs');whip('le','rs',t,41.8);
+    runScene(sLe,t,{imgs:[[0,'ce0']],cam:[[0,[760,430,1.16]]]});vis(sLe.cur,false);vis(ceDark,false);vis(ceHC,true);ceHC.style.clipPath='none';
+    runScene(sRs,t,{imgs:[[0,'rs0']],cam:[[0,DEF]]});vis(sRs.cur,false);[rsMenu,rsDim,rsDlg].forEach(e=>vis(e,false));return;}
+  if(t<46.6){only('rs');
+    runScene(sRs,t,{imgs:[[0,'rs0'],[43.2,'rs2'],[45.6,'hp0']],cam:[[42.35,DEF],[42.85,[560,300,1.25]],[43.2,[560,300,1.25]],[43.21,DEF,lin],[43.7,[520,620,1.3]],[44.35,[540,600,1.3],lin],[44.8,DEF],[45.6,[740,440,1.12],lin],[45.61,DEF,lin],[46.6,[680,440,1.15],lin]],
+      cur:[[42.4,[700,560]],[42.9,[387,100],oc],[43.3,[387,100]],[43.7,[187,866],oc],[44.0,[187,866]],[44.3,[230,743],oc],[44.6,[700,520],oc]],
+      upd:t=>{const m=P(t,43.9,44.15);vis(rsMenu,t>=43.9&&t<44.5);rsMenu.style.opacity=oc(m);rsMenu.style.transform=`translateY(${10*(1-oc(m))}px)`;
+        const d=P(t,44.5,44.85);const on=t>=44.5&&t<45.6;vis(rsDim,on);vis(rsDlg,on);rsDim.style.opacity=oc(d);rsDlg.style.opacity=oc(d);rsDlg.style.transform=`scale(${.95+.05*oc(d)})`;
+        vis(sRs.cur,t<45.6);}});
+    return;}
+  if(t<47.15){only('rs','mo');whip('rs','mo',t,46.6);
+    runScene(sRs,t,{imgs:[[0,'hp0']],cam:[[0,[680,440,1.15]]]});vis(sRs.cur,false);[rsMenu,rsDim,rsDlg].forEach(e=>vis(e,false));}
+  else only('mo');
+  if(t<49.6){
+    cam(sMo.c,K(t,[[46.6,[720,450,.98]],[49.6,[720,440,1.06],lin]]));
+    phones.forEach((e,i)=>{const p=oq(P(t,46.75+.12*i,47.55+.12*i));e.style.transform=`translateY(${260*(1-p)}px)`;e.style.opacity=Math.min(1,p*1.8);});
+    return;}
+  only('collB');
+  cam3(sB.c,K(t,[[49.6,[720,450,1.25,0,0]],[50.0,FLAT,oc],[51.1,FAR,io]]));
+  sB.L.style.opacity=(t<50.0?P(t,49.6,49.85):1)*(1-P(t,51.0,51.5));
+};
+preload('logo home pl1 pl2 pl3 pl4 pl5 pl6 st0 st3 hd0 hd2 hd3 fl0 fl1 fl2 fl3 ev0 ev1 ev3 rd0 rd1 rd2 rd3 pr0 pr1 pr2 pr3 pr4 pr5 mg0 mg2 cl0 cl1 rp0 rp1 rp2 rp4 le0 le1 le3 ce0 ce1 ce2 rs0 rs2 se0 se1 hp0 m0 m1 m3'.split(' '));
+window.render(0);
+</script>
+</body></html>

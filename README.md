@@ -35,8 +35,15 @@ Ask Claude something like: *"Make a UI showcase video for our product from these
 
 ```
 skills/ui-showcase-video/
-  SKILL.md          instructions Claude follows
-  scripts/render.js Playwright + ffmpeg renderer with motion blur
+  SKILL.md              instructions Claude follows
+  engine/runtime.js     deterministic animation engine (camera, cursor, clicks, rows, drawers, sweeps, logo loop)
+  engine/runtime.css    stage and layer styles
+  scripts/render.js     Playwright + ffmpeg renderer with motion blur (SCALE=2 for 4K)
+  scripts/stills.js     frames at given timestamps for checks
+  scripts/sheet.py      contact sheet from stills
+  scripts/segments.py   render segment list (fast moves get more sub-frames)
+  scripts/runseg.sh     resumable segment render
+examples/inteletravel/  full 52.5 s example: scene file, storyboard, WebP assets
 ```
 
 ## License
