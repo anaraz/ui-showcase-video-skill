@@ -108,6 +108,14 @@ Screen recordings judder and drop frames. Render every frame on a paused clock i
   mean and p95 of |Δshift|. Target mean ≲0.1, p95 ≲0.3 px/frame² (1080p). The stop-go + rounded version measured 0.30 / 1.73.
 - First frame = composed shot (no chrome fading in at 0.0 s): start the film later in the timeline (`OFF`).
 
+## 6e. Camera direction
+- Write the shot list first: for every click/metric, which framing contains it. Merge framings that can share one frame.
+- A move happens only when the next focus is outside the current frame; never re-centre on something already visible.
+- Moves 1–1.6 s, holds ≥0.7 s with slow drift; zoom 2–2.5× on drawers, sheets, filters, gauges.
+- Verify every click lands ≥15 CSS px inside the frame at its time, and run `camcheck.py composite.py END` for move list and
+  peak speeds (≤ ~1000 px/s at 1080p; a push that also zooms 2× can reach ~1300).
+- Adaptive motion blur: sub-samples per frame = ceil(camera travel over a 270° shutter / 1 px), 1 on holds, max 11.
+
 ## 6c. Metrics build-in (redesigned screens only)
 - `metrics_in.js`, injected after the clock is paused: `__metricsIn({ when, numbers, bars, barsX, dots, rings, fades })`.
   `when(el)` returns the start time in seconds; for a before/after slider, solve the divider curve for the element's
@@ -115,7 +123,17 @@ Screen recordings judder and drop frames. Render every frame on a paused clock i
 - Inject with `pg.evaluate('() => { ' + src + '; return 1; }')`: a bare function string would be called with `null`.
 - Durations: count-up 1.0 s ease-out-cubic with a 0.45 s fade-up; bars 0.8 s, 70 ms stagger; progress 1.0 s; rings 0.9 s,
   150 ms per segment; dots 0.3 s, 6 ms stagger. Use `tabular-nums` while counting so digits don't jitter.
+- Groups: numbers (count-up), bars (grow up), barsX (grow right), wipes (clip-path reveal: segmented bars, stacked bars,
+  balance bars, chart SVGs), dots (6 ms stagger), pops (80 ms stagger: chips, chart points, legend items), rings (circle dash),
+  arcs (path dash via getTotalLength: gauges), fades. A rAF scan builds anything new the first frame it is visible.
 - Never animate the legacy/before screen.
+
+## 6d. Shortening a real flow on camera (hidden steps)
+When the story needs one click where the product has a menu + multi-step modal (e.g. Request → menu → 3-step modal → toast):
+inject `opacity:0` for the menu, modal and overlay right before the click, then on the following frames click through the
+steps with JS (`FLOW_JS`, one step per frame once its target exists), and remove the style when no overlay/modal is left.
+The product's own result (toast, updated rows) shows, nothing fake is drawn. Cosmetic patches to the UI for the film (e.g. a
+chevron on a button that now acts directly) are applied by a small rAF loop in the page. Tell the user both are film-only.
 
 ## 6b. Product flows in an app (lessons from the Tessera film)
 - Get to the start screen in real time before pausing the clock (pre-roll), then film from there.
