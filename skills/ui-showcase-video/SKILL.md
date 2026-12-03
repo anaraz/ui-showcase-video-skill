@@ -9,7 +9,7 @@ Turn real product screens (Figma) into a polished motion showreel: logo intro/ou
 
 Core rule: **never redraw or alter the UI**. Animate exported pixels only. Extra states (selected, collapsed, filtered, dark) are created in Figma first, then exported.
 
-**Source is a live website, not Figma?** Follow `live-site/LIVE-SITE.md` instead of sections 3–5 (deterministic page capture + stage composite); sections 6–8 still apply.
+**Source is a live website, not Figma?** Follow `live-site/LIVE-SITE.md` instead of sections 3–5: deterministic frame-by-frame capture of the real site, scripted scroll/hover/click story, calm stage with slow keyframed camera close-ups, elements running out of the screen, 16:9 or 4:5 (feed) up to 4K. Sections 6–8 still apply.
 
 Requirements: Figma MCP connector, Python (Pillow, numpy, scipy), Node + Playwright with Chromium, ffmpeg.
 

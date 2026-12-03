@@ -13,7 +13,7 @@ The UI is never redrawn — only exported Figma pixels are animated. Missing sta
 
 ## Sub-skills
 
-- `live-site/` — film a deployed website (no Figma) frame by frame on a paused clock and put it on a calm stage, with elements that can run out of the screen. See `live-site/LIVE-SITE.md`.
+- `live-site/` — film a deployed website (no Figma) frame by frame on a paused clock: scripted scroll, hovers and clicks, a calm stage with slow camera close-ups, elements that run out of the screen, 16:9 or 4:5 for social feeds, HD preview → 4K. Two worked examples (multi-page overview, single-page close-up film). See `live-site/LIVE-SITE.md`.
 
 ## Requirements
 

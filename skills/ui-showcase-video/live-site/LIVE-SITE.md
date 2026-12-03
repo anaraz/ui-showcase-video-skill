@@ -1,62 +1,110 @@
-# Sub-skill: live site → calm showcase
+# Sub-skill: live site → calm showcase video
 
-Use when the source is a **deployed or local website** (no Figma), and the user wants a calm "screen on a stage" video:
-the real site scrolls, hovers and clicks inside a rounded screen on a coloured backdrop (ref style: Eloqwnt / Behance
-"framed screen" covers). The site itself is filmed, never redrawn.
+Use when the source is a **deployed or local website** (no Figma) and the user wants a calm product film: the real
+site scrolls, hovers and clicks inside a rounded screen on a coloured backdrop, optionally with slow camera close-ups
+and elements that run out of the screen. The site is filmed frame by frame, never redrawn and never screen-recorded.
 
-Files here: `shim.js` (deterministic time), `capture.py` (story → PNG frames), `composite.py` (stage + overlays → MP4).
-`capture.py`/`composite.py` are the ar-portfolio example (home full scroll → Who am I with sport figures running in →
-Skills); copy and edit the `SCENES` list and the overlay block for a new site.
+Two worked examples (ar-portfolio, Dec 2026):
 
-## 1. Kickoff
-Ask (one message): site URL (or repo to serve locally), scene order (pages, which interactions to show), length
-(default ≤30 s), backdrop colour, any element that should break out of the screen (figures, logo, product). Confirm, then build.
+| Files | Film | Output |
+|---|---|---|
+| `capture_overview.py` + `composite_overview.py` | multi-page overview: home full scroll → Who am I → Skills → a folder page; no camera moves | 16:9, 1920×1080, 60 fps, ~40 s |
+| `capture_closeup.py` + `composite_closeup.py` | one page with camera close-ups on figures and photos, figures running in from outside the screen | 4:5, 2160×2700 (4K), 60 fps, ~18 s |
+
+Shared: `rserve.py` (static server with Range requests), `shim.js` (deterministic time). Copy an example, edit its
+`SCENES` list (capture) and `CAM` / overlay block (composite).
+
+## 1. Kickoff (one message, then build)
+Ask only what changes the build:
+- URL or repo to serve, and the scene order: which pages, which hovers/clicks, what to linger on.
+- Length (social clips: 15–20 s; overviews: ≤40 s) and **format**. For a LinkedIn/Instagram feed default to **4:5
+  (1080×1350, 4K 2160×2700)**; 16:9 only for site/YouTube/desktop. Say why in one line if they asked for 16:9 for a feed.
+- Backdrop colour (default: the brand colour), elements that should break out of the screen, sound (default none).
+- Reference videos, if any: read them as pacing and camera language, not as layouts to copy.
+Then: HD preview first, 4K only after the user approves the HD.
 
 ## 2. Serve and survey
-- Serve the site locally with `rserve.py <dir> <port>` (Range requests). `python3 -m http.server` has no Range support:
-  `<video>` can't seek, every site video stays frozen on its first frame in the capture. Web fonts still need network.
-- Viewport 1440×900, DSF 1. Get page heights and section tops (`getBoundingClientRect().top + scrollY`), take a few
-  screenshots per page to pick scroll stops and hover targets. Note sticky/scroll-driven sections: they need more scroll per second of story.
+- Serve the repo locally: `python3 rserve.py <site dir> 8766`. **Never `python3 -m http.server`**: it has no Range
+  support, `<video>` can't seek and every site video stays frozen on its first frame (it looks like a dark poster).
+- Background servers die between chat turns: check `curl -s -o /dev/null -w "%{http_code}" localhost:8766/…` before
+  each capture and restart if needed.
+- Viewport 1440×900. Survey with plain Playwright: page heights, section tops (`rect.top + scrollY`), rects of hover
+  targets, sticky sections (they eat ~900 px of scroll per card), what each hover does, which clicks animate before
+  navigating. Take a few screenshots per page.
 
-## 3. Deterministic capture (the important part)
-A screen recording judders and misses frames. Instead render every frame on a paused clock:
-- `ctx.new_cdp_session(pg)` → `Animation.enable` + `Animation.setPlaybackRate {playbackRate:0}`: CSS animations and
-  transitions stop running in real time (persists across navigations of the same page).
-- `pg.clock.install(); pg.clock.pause_at(...)` **before** `goto`: Date, timers, rAF, performance.now advance only via
-  `pg.clock.run_for(ms)`. Without `pause_at` the fake clock still runs in real time.
-- `shim.js` (init script):
-  - `window.__sync()` sets every `document.getAnimations()` item's `currentTime` from the fake `performance.now()`,
-    finishes ended ones; animations first seen start from ≤34 ms, so page-load reveals play on camera instead of finishing during load.
-  - `<video>`: `play/pause/paused` are faked; `__sync` seeks each "playing" video to its clock time (awaits `seeked`),
-    fires `timeupdate`; it never reaches `ended` (sites that auto-scroll on `ended` would fight the script).
-  - `scroll-behavior:auto!important`.
+## 3. Deterministic capture
+Screen recordings judder and drop frames. Render every frame on a paused clock instead:
+- `cdp = ctx.new_cdp_session(pg)`; `Animation.enable`; `Animation.setPlaybackRate {playbackRate: 0}` → CSS animations and
+  transitions stop running in real time (persists across navigations of the page).
+- `pg.clock.install(); pg.clock.pause_at(1000)` **before** `goto`. Without `pause_at` the fake clock runs in real time.
+- `shim.js` as init script:
+  - `__sync()` sets every `document.getAnimations()` item's `currentTime` from the fake `performance.now()` and finishes
+    ended ones; an animation first seen starts from ≤34 ms, so load reveals play on camera instead of during load.
+  - `<video>`: `play/pause/paused` faked; `__sync` seeks each playing video to its clock time (awaits `seeked`), fires
+    `timeupdate`, never reaches `ended` (sites that auto-advance on `ended` would fight the script).
+  - `scroll-behavior: auto !important`.
 - Per frame: `scrollTo({top, behavior:'instant'})` + dispatch `scroll` → `mouse.move` → `clock.run_for(1000/fps)` →
-  `__sync()` → `screenshot`. ~12 frames/s on 2 cores (1800 frames ≈ 2.5 min); frames with playing videos are slower (a seek per video per frame),
-  so run long captures in the background (`setsid nohup … &`) and poll the frame count.
-- Scroll: PCHIP through keyframes `(t, y)` (monotone, flat holds, no overshoot). Calm = holds of 0.5–1.5 s on each
-  section, ≤800 px/s through plain sections; sticky stacks need ~900 px per card.
-- Mouse: keyframes are points or **CSS selectors** resolved live every frame (centre of the first client rect), eased
-  between. Hover-driven layouts (folders opening, cards moving) shift targets; fixed coordinates miss them.
-- Clicks that animate before navigating (JS `setTimeout` → `location.href`): `soft=True` — click, keep filming frames
-  until `pg.url` changes (catch the context-destroyed error), then wait for load. Mouse selectors accept `sel@i` for the i-th match.
-- Clicks that navigate: `with pg.expect_navigation(): pg.mouse.click(...)`, wait `networkidle`; the clock stays paused,
-  so the next frame is the new page at its own t=0 (hard cut, like real navigation).
-- The site's own custom cursor is filmed as part of the page (real hover states). Without one, draw a cursor in composite.
-- Dry run first: `python3 capture.py 30` saves every 30th frame → contact sheet → fix scroll stops and targets.
+  `__sync()` → screenshot.
+- **Capture density = the zoom you need.** DSF 1 for a fixed stage (16:9 overview), DSF 2 for HD with close-ups up to
+  ~2.4×, DSF 4 for 4K with close-ups (save JPEG q95; PNG at 5760×3600 is slow). Speed on 2 cores: DSF 1 ≈ 12 fps,
+  DSF 4 ≈ 1.5 fps; frames with playing videos are slower (one seek per video per frame; sticky stacks keep earlier
+  cards' videos playing). Run long captures detached (`setsid nohup … &`) and poll the frame count.
+- Record what the composite needs in `meta.json` per frame: mouse position, rects of things the camera frames
+  (hover photos, a strip), and the per-frame image + rect of any element that will break out of the screen.
+- Dry run: `python3 capture_overview.py 30` saves every 30th frame → contact sheet → fix stops and targets.
 
-## 4. Stage composite
-- 1920×1080. Screen = capture scaled 0.9 (1296×810), centred, radius 16, soft shadow; backdrop = brand colour with a
-  light vignette (no busy gradients). No camera moves, no zooms: the calm comes from the steady screen.
-- Elements breaking out of the screen (ex. pixel sport figures): hide them on the page during the entrance
-  (`opacity:0` via a class), record their per-frame canvas/element image and rect in `meta.json`, and draw them in
-  composite: start big outside the screen (on the backdrop), run in, shrink into their real rect; pixels outside the
-  screen in a backdrop-contrast colour (white), inside in their page colour, outside part fades as they settle;
-  at the landing frame the page shows the real ones (same pixels, no visible handover).
-  Position eases out, size lags (smoothstep 0.25→1) so they are still big when crossing the edge.
-- Pipe RGB to ffmpeg: `libx264 -preset veryfast -crf 14 -pix_fmt yuv420p` (HD preview). 4K: capture at DSF 2 and
-  scale 1.8 on a 3840×2160 stage, only after HD approval.
+## 4. Scripting the story
+- **Scroll**: PCHIP through `(t, y)` keyframes (monotone, flat holds, no overshoot). Calm = 0.5–1.5 s holds per
+  section, ≤800 px/s through plain sections.
+- **Mouse**: keyframes are points or CSS selectors resolved live every frame (`sel@i` = i-th match), eased between.
+  Hover-driven layouts move their targets; fixed coordinates miss them.
+- **Clicks**: navigating click → `with pg.expect_navigation()`, wait `networkidle`, next frame is the new page at its
+  t=0 (hard cut). Click that animates first (`setTimeout` → `location.href`) → `soft=True`: keep filming until the URL
+  changes, then wait for load.
+- The site's own custom cursor is filmed as part of the page; draw one in the composite only if the site has none.
+- **Pacing the user asked for repeatedly**:
+  - show each hover result ≥0.6 s, photos ~0.6–1 s each;
+  - when a card plays a video, hold it until its first ~4 s are visible; the following cards can swipe at the normal pace;
+  - start a hover only after the page reveal has finished.
 
-## 5. QA
-Contact sheet of the whole video (every 30th frame) plus a dense sheet for each special moment (entrance, clicks,
-hovers). Check: reveals play (not already finished), hovers land on targets, no frame shows a half-loaded page,
-handovers between overlay and page are invisible, total length.
+## 5. Stage and camera (composite)
+- **Stage**: screen = capture scaled to ~90% (16:9) or ~96% of the width (4:5), centred, rounded corners, soft shadow;
+  backdrop = brand colour + light vignette.
+- **Camera = keyframed shots**: `(t, centre x CSS, centre y CSS, zoom)`, interpolated with smootherstep, zoom in log space.
+  - Moves are slow: pushes 1.2–1.8 s, pulls 1.3–1.5 s, then a slow drift (zoom +3–5%) while things happen.
+  - Never let the camera chase targets with a spring or snap between items: that reads as "fast drags".
+  - For a run of hovers (four photos), frame one region that contains all of them and drift across it.
+- **Framing rules**:
+  - No half-cut words or heading fragments at the crop edge: move the frame or widen it.
+  - Clamp the crop to the stage; showing the screen edge with clean backdrop below is fine.
+  - Lean the zoom on the screen content, never on blank page.
+- **4K efficiently**: don't build a giant stage. For each output pixel region compute the crop box, resize the backdrop
+  crop, resize the matching region of the high-DSF site frame (`Image.resize(size, box=…)`), paste with a rounded mask
+  drawn in output coordinates, draw overlays in output coordinates. ~0.25 s/frame at 2160×2700.
+- Encode: preview `libx264 -preset veryfast -crf 14`; 4K final `-preset medium -crf 14`, `yuv420p`, `+faststart`.
+
+## 6. Elements breaking out of the screen (ex. pixel sport figures)
+- On the page: hide the real elements during the entrance (class → `opacity:0`), record their per-frame canvas
+  image + rect; at the landing frame remove the class, so the page shows the same pixels (invisible handover).
+- In the composite each element starts huge outside the screen (on the backdrop) and runs to its real rect. Defaults
+  the user signed off:
+  - 7× size at the start;
+  - 2.1 s run per figure, with ease-out-back on x (overruns the slot by a few % and settles);
+  - size shrinks fast (smootherstep 0→0.8);
+  - a running bob of 10% of their height that dies out as they land.
+- **Spacing**: stagger the starts so they enter one by one (~0.4 s apart). At 0.1 s apart, big figures pile into one blob.
+- Colour: inside the screen in their page colour, outside in a backdrop-contrast colour (white); the outside part fades
+  out as they settle.
+
+## 7. QA before sending
+- Contact sheet of the whole film (every 24–30th frame) plus dense sheets (every 6–12th) for each entrance, push and
+  click.
+- Check that:
+  - reveals play rather than appearing already finished;
+  - videos actually play (they are not stuck on their first frame);
+  - hovers land on their targets;
+  - no frame shows a half-loaded page or a half-cut word at a crop edge;
+  - text is sharp at the deepest zoom (crop a 1:1 detail);
+  - the length is right.
+- Send the MP4 with a short list of what changed. Mention any trade-off the user did not ask for, for example a
+  section dropped to stay within the length.
