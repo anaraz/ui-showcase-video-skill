@@ -1,0 +1,266 @@
+<title>Showreel Brief</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for designers, calm and exact
+   IDEA a video editor's render setup: every answer edits a live storyboard
+   PICTURE dark preview monitor playing the motion of the hovered option, storyboard strip under it
+   COLOUR white / near-black ground, ink #141414, monitor #111, record red #FF4A1C, scene hues muted
+   TYPE Geist 700 + Geist
+   LAYOUT laptop: questions left 5/12, monitor + storyboard right 7/12 sticky; phone: monitor, storyboard, question */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f10);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#62626a,#a3a3ab);--line:light-dark(#e4e4e8,#2a2a2e);--card:light-dark(#f6f6f8,#18181b);--acc:#FF4A1C;--acc-ink:#fff;--mon:#111113}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:24px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.prog{display:flex;gap:6px;flex:0 1 260px}
+.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.prog i.on{background:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:start}
+.right{position:sticky;top:16px}
+h2{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:14px;align-items:flex-start;text-align:left;width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.opt:hover,.opt:focus-visible{border-color:color-mix(in srgb,var(--ink) 45%,transparent);outline:none}
+.opt[aria-pressed=true]{border-color:var(--ink);background:var(--card)}
+.opt b{display:block;font-weight:600}
+.opt span{color:var(--mute);font-size:14px}
+.tick{flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}
+.multi .tick{border-radius:6px}
+.opt[aria-pressed=true] .tick{background:var(--ink);border-color:var(--ink)}
+.opt[aria-pressed=true] .tick::after{content:"";width:8px;height:8px;border-radius:inherit;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.branch{margin-top:18px;padding:16px;border-radius:12px;background:var(--card)}
+.branch h3{font-size:16px;margin:0 0 10px;font-weight:600}
+.branch+.branch{margin-top:10px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+label small{font-weight:400;color:var(--mute)}
+textarea,input[type=text]{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:76px;resize:vertical}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;color:var(--mute);font-size:15px;cursor:pointer;text-align:center}
+.drop.over{border-color:var(--acc);color:var(--ink)}
+.files{margin:8px 0 0;padding-left:18px;font-size:14px}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
+.btn{font:inherit;font-weight:600;padding:12px 20px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.rec{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn:disabled{opacity:.35;cursor:default}
+/* monitor */
+.mon{position:relative;aspect-ratio:16/9;background:var(--mon);border-radius:14px;overflow:hidden}
+.mon .cap{position:absolute;left:14px;bottom:12px;right:14px;display:flex;justify-content:space-between;color:#cfcfd4;font-size:13px;gap:10px}
+.stage{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
+.cam{position:relative;width:62%;aspect-ratio:16/10;transform-origin:50% 50%}
+.ws{position:absolute;inset:0;border-radius:6px;background:#fafafa;display:grid;grid-template-columns:18% 1fr;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.ws .sb{background:#efeff2;padding:8% 10%;display:grid;align-content:start;gap:7%}
+.ws .sb i{height:5px;border-radius:3px;background:#d6d6dc}
+.ws .sb i:first-child{background:var(--acc);width:60%}
+.ws .mn{padding:5% 6%;display:grid;gap:6%;align-content:start}
+.ws .top{display:grid;grid-template-columns:repeat(3,1fr);gap:5%}
+.ws .top i{aspect-ratio:2/1;border-radius:4px;background:#e9e9ee}
+.ws .rw{height:9px;border-radius:3px;background:#ececf0}
+.ws .bt{position:absolute;right:7%;top:7%;width:16%;height:7%;border-radius:4px;background:#141414}
+.ws.dk{background:#1b1b1f}.ws.dk .sb{background:#141417}.ws.dk .top i,.ws.dk .rw{background:#2b2b31}.ws.dk .sb i{background:#2e2e35}.ws.dk .bt{background:#f2f2f2}
+.cur{position:absolute;width:12px;height:15px;left:30%;top:70%;z-index:5}
+.toast{position:absolute;right:5%;top:5%;width:34%;height:13%;border-radius:5px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);border-left:4px solid #1aa260;opacity:0}
+.phone{position:absolute;width:22%;aspect-ratio:9/19.5;border-radius:12%/6%;border:3px solid #2a2a2e;background:#fafafa;overflow:hidden;display:grid;align-content:start;gap:6%;padding:16% 10%}
+.phone i{height:6px;border-radius:3px;background:#e4e4ea}.phone i:nth-child(2){height:40px;background:#ececf2}
+.logo{position:absolute;width:20%;aspect-ratio:1;border-radius:24%;background:var(--acc);display:grid;place-items:center;color:#fff;font-weight:700;font-size:clamp(14px,2.4vw,26px)}
+.card{position:absolute;inset:18% 26%;border-radius:8px;background:#fafafa;box-shadow:0 10px 26px rgba(0,0,0,.35);padding:6%;display:grid;gap:10%;align-content:start}
+.card i{height:8px;border-radius:3px;background:#e4e4ea}.card i:first-child{width:50%;background:#141414}
+/* storyboard */
+.sbd{margin-top:14px}
+.sbd .bar{display:flex;height:44px;border-radius:10px;overflow:hidden;gap:2px}
+.sbd .seg{display:flex;align-items:center;padding:0 8px;font-size:13px;color:#141414;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbd .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:8px;gap:12px;flex-wrap:wrap}
+.sbd ol{margin:12px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(16em,1fr));gap:6px 20px;font-size:14px}
+.sbd li{display:grid;grid-template-columns:10px 6.2em minmax(0,1fr);gap:8px;align-items:baseline}.sbd li em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{flex:none;width:10px;height:10px;border-radius:3px;transform:translateY(1px)}
+pre{background:var(--card);border-radius:10px;padding:12px;font-size:13px;overflow-x:auto;max-height:260px}
+.sum{margin:0;padding-left:18px}.sum li{margin:4px 0}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr);gap:20px}.right{position:static;order:-1}header{flex-wrap:wrap}.prog{flex-basis:100%}}
+/* demo motions */
+@keyframes push{0%,15%{transform:scale(1)}55%,85%{transform:scale(1.35) translate(-12%,8%)}100%{transform:scale(1)}}
+@keyframes snap{0%,20%{transform:scale(1)}28%,60%{transform:scale(1.4) translate(14%,10%)}68%,100%{transform:scale(1)}}
+@keyframes rowin{0%,10%{opacity:0;transform:translateY(8px)}22%,100%{opacity:1;transform:none}}
+@keyframes whipA{0%,40%{transform:translateX(0);filter:none}48%{filter:blur(6px)}55%,100%{transform:translateX(-170%);filter:none}}
+@keyframes whipB{0%,40%{transform:translateX(170%);filter:none}48%{filter:blur(6px)}55%,100%{transform:translateX(0);filter:none}}
+@keyframes popb{0%,55%{transform:scale(0)}65%{transform:scale(1.25)}72%,100%{transform:scale(1)}}
+@keyframes fadeB{0%,45%{opacity:0}60%,100%{opacity:1}}
+@keyframes tilt{0%,15%{transform:rotateX(44deg) rotateZ(-24deg) scale(.42)}60%,100%{transform:none}}
+@keyframes curgo{0%,10%{left:30%;top:75%}40%{left:80%;top:12%}46%{transform:scale(.8)}50%,100%{left:80%;top:12%;transform:none}}
+@keyframes press{0%,42%{background:#141414}46%{background:#555}50%,100%{background:#141414}}
+@keyframes toast{0%,35%{opacity:0;transform:translateY(-10px)}45%,85%{opacity:1;transform:none}95%,100%{opacity:0}}
+@keyframes sweep{0%,25%{clip-path:polygon(0 0,0 0,-30% 100%,0 100%)}65%,100%{clip-path:polygon(0 0,130% 0,100% 100%,0 100%)}}
+@keyframes lift{0%,40%{transform:none;opacity:1;filter:none}70%,100%{transform:translateY(-60%) scale(1.08);opacity:0;filter:blur(8px)}}
+@keyframes rise{0%,10%{transform:translateY(140%)}45%,100%{transform:none}}
+@keyframes logoz{0%,25%{transform:scale(1);opacity:1}60%{transform:scale(7);opacity:0}100%{transform:scale(7);opacity:0}}
+@keyframes cut{0%,49%{opacity:1}50%,100%{opacity:0}}
+.loop *{animation-duration:4s;animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.65,0,.35,1)}
+@media (prefers-reduced-motion:reduce){.loop *{animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Showreel brief</h1>
+    <div class="prog" id="prog" aria-hidden="true"></div>
+  </header>
+  <div class="grid">
+    <section id="q" aria-live="polite"></section>
+    <aside class="right">
+      <div class="mon"><div class="stage loop" id="stage"></div><div class="cap"><span id="capL"></span><span id="capR">1920×1080 · 60 fps</span></div></div>
+      <div class="sbd">
+        <div class="bar" id="bar"></div>
+        <div class="meta"><span id="tot"></span><span>16:9 · draft → HD → 4K</span></div>
+        <ol id="list"></ol>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+const S={character:'calm',platform:'desktop',mobileFrame:'device',camera:'calm',show:['logo','flow','tour','success'],successType:'toast',themes:['dark'],components:'stack',logoReveal:'zoom',duration:30,purpose:'portfolio',figma:'',liveUrl:'',refLinks:'',files:[],comments:''};
+const CURSOR='<svg class="cur" viewBox="0 0 24 30"><path d="M3 2 L3 23 L8.5 18 L12.5 27 L16.5 25.3 L12.6 16.5 L19.5 16.2 Z" fill="#111" stroke="#fff" stroke-width="2"/></svg>';
+const ws=(dk,extra)=>`<div class="ws${dk?' dk':''}"><div class="sb"><i></i><i></i><i></i><i></i></div><div class="mn"><div class="top"><i></i><i></i><i></i></div>${'<div class="rw"></div>'.repeat(5)}</div><div class="bt"></div>${extra||''}</div>`;
+const rows=d=>`<div class="ws"><div class="sb"><i></i><i></i><i></i><i></i></div><div class="mn"><div class="top"><i></i><i></i><i></i></div>${[0,1,2,3,4].map(i=>`<div class="rw" style="animation-name:rowin;animation-delay:${i*d}s"></div>`).join('')}</div></div>`;
+const phone=(x,y,d)=>`<div class="phone" style="left:${x}%;top:${y}%;animation-name:rise;animation-delay:${d||0}s"><i></i><i></i><i></i><i></i><i></i></div>`;
+const DEMO={
+  calm:()=>`<div class="cam" style="animation:push 6s cubic-bezier(.65,0,.35,1) infinite">${ws()}</div>`,
+  crisp:()=>`<div class="cam" style="animation:snap 3.2s cubic-bezier(.85,0,.15,1) infinite">${rows(.08)}</div>`,
+  bold:()=>`<div class="cam" style="animation:whipA 2.6s cubic-bezier(.83,0,.17,1) infinite">${ws()}</div><div class="cam" style="position:absolute;animation:whipB 2.6s cubic-bezier(.83,0,.17,1) infinite">${ws(0,'<div class="logo" style="width:12%;right:4%;top:20%;left:auto;font-size:12px;animation:popb 2.6s infinite">3</div>')}</div>`,
+  desktop:()=>`<div class="cam">${ws()}</div>`,
+  mobile:()=>`<div class="cam" style="width:80%;aspect-ratio:16/9">${phone(14,4,0)}${phone(39,4,.15)}${phone(64,4,.3)}</div>`,
+  both:()=>`<div class="cam" style="width:56%;left:-8%">${ws()}</div><div class="phone" style="right:12%;top:18%;width:16%;animation-name:rise"><i></i><i></i><i></i><i></i></div>`,
+  device:()=>`<div class="phone" style="width:20%;border-width:6px;border-color:#000;box-shadow:0 0 0 2px #444"><i></i><i></i><i></i><i></i></div>`,
+  floating:()=>`<div class="phone" style="width:20%;border:0;box-shadow:0 14px 34px rgba(0,0,0,.5)"><i></i><i></i><i></i><i></i></div>`,
+  camCalm:()=>`<div class="cam" style="animation:push 7s cubic-bezier(.65,0,.35,1) infinite">${ws()}<div style="position:absolute;inset:0;animation:fadeB 7s ease-in-out infinite">${ws(0,'')}</div></div>`,
+  camDynamic:()=>DEMO.bold(),
+  camEditorial:()=>`<div class="cam" style="animation:tilt 4.5s cubic-bezier(.65,0,.35,1) infinite;transform-style:preserve-3d">${ws()}<div style="position:absolute;inset:0;transform:translate(-108%,0)">${ws()}</div><div style="position:absolute;inset:0;transform:translate(108%,0)">${ws(1)}</div><div style="position:absolute;inset:0;transform:translate(0,-108%)">${ws()}</div><div style="position:absolute;inset:0;transform:translate(0,108%)">${ws()}</div></div>`,
+  logo:()=>`<div class="cam" style="animation:fadeB 4s infinite">${ws()}</div><div class="logo" style="animation:logoz 4s cubic-bezier(.55,0,1,.45) infinite">S</div>`,
+  flow:()=>`<div class="cam">${ws(0,CURSOR.replace('class="cur"','class="cur" style="animation-name:curgo"'))}<div style="position:absolute;right:7%;top:7%;width:16%;height:7%;border-radius:4px;animation-name:press"></div></div>`,
+  tour:()=>`<div class="cam">${rows(.07)}<div style="position:absolute;inset:0;animation-name:cut">${ws()}</div></div>`,
+  success:()=>`<div class="cam">${ws(0,'<div class="toast" style="animation-name:toast"></div>')}</div>`,
+  modal:()=>`<div class="cam">${ws()}<div style="position:absolute;inset:0;background:rgba(0,0,0,.35);animation-name:fadeB"></div><div class="card" style="inset:22% 30%;animation-name:popb"><i></i><i></i><i></i></div></div>`,
+  theme:()=>`<div class="cam">${ws()}<div style="position:absolute;inset:0;animation-name:sweep">${ws(1)}</div></div>`,
+  components:()=>`<div class="card" style="transform:translateY(8%) scale(.92);opacity:.6"><i></i><i></i><i></i></div><div class="card" style="animation-name:lift"><i></i><i></i><i></i><i></i></div>`,
+  stack:()=>DEMO.components(),
+  bento:()=>`<div class="cam" style="display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:4%">${[0,1,2].map(i=>`<div class="card" style="position:static;${i==0?'grid-row:span 2;':''}animation-name:rowin;animation-delay:${i*.15}s"><i></i><i></i></div>`).join('')}</div>`,
+  wall:()=>`<div class="cam" style="display:flex;flex-wrap:wrap;gap:4%;align-content:center;justify-content:center">${['#1aa260','#e0a100','#d93025','#8a8a93','#3b5bdb','#1aa260','#d93025','#8a8a93'].map((c,i)=>`<span style="padding:3% 6%;border-radius:99px;background:${c};opacity:.3;animation:popb 4s ${i*.3}s infinite;color:#fff;font-size:11px">●</span>`).join('')}</div>`,
+  mobileShow:()=>DEMO.mobile(),
+  fade:()=>`<div class="logo" style="animation:fadeB 3s infinite">S</div>`,
+  zoom:()=>DEMO.logo(),
+};
+// storyboard model
+const SCN={logo:['Logo + collage','#FFB59E'],flow:['Main flow, clicks','#C9D8FF'],tour:['Page tour','#D7F0C9'],success:['Success moment','#FFE39E'],theme:['Light → dark','#BDBDC7'],components:['Components','#E6CCFF'],mobile:['Mobile screens','#B9ECE6']};
+const W8={logo:1.2,flow:3,tour:2,success:.8,theme:1,components:1.6,mobile:1.1};
+function board(){
+  const ids=['logo','flow','success','tour','theme','components','mobile'].filter(k=>S.show.includes(k));
+  let sum=ids.reduce((a,k)=>a+W8[k],0)||1;let t=0;
+  const segs=ids.map(k=>{const d=S.duration*W8[k]/sum;const s={k,t0:t,d};t+=d;return s;});
+  const fmt=x=>{x=Math.round(x);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+  document.getElementById('bar').innerHTML=segs.map(s=>`<div class="seg" style="flex:${s.d};background:${SCN[s.k][1]}" title="${SCN[s.k][0]}">${s.d>=S.duration*.12?SCN[s.k][0]:''}</div>`).join('')||'<div class="seg" style="flex:1;background:var(--line)">Pick what to show</div>';
+  document.getElementById('list').innerHTML=segs.map(s=>`<li><span class="sw" style="background:${SCN[s.k][1]}"></span><em>${fmt(s.t0)}–${fmt(s.t0+s.d)}</em><span>${SCN[s.k][0]}${s.k=='logo'&&S.show.includes('logo')?' (loops)':''}</span></li>`).join('');
+  document.getElementById('tot').textContent=`${S.duration} s · ${ids.length} scenes · ${({calm:'calm',dynamic:'dynamic',editorial:'editorial'})[S.camera]} camera`;
+}
+let shown='';
+function demo(key,label){if(shown===key)return;shown=key;const st=document.getElementById('stage');st.innerHTML=(DEMO[key]||DEMO.calm)();document.getElementById('capL').textContent=label||'';}
+
+// questions
+const one=(key,opts)=>({type:'one',key,opts});
+const many=(key,opts)=>({type:'many',key,opts});
+const STEPS=[
+  {t:'What is the product like?',s:'Sets pacing, easing and how hard the camera moves.',q:[one('character',[['calm','Calm and confident','Enterprise, B2B, finance. Slow pushes, long holds.','calm'],['crisp','Crisp and precise','Dev tools, data, fintech. Quick moves that land exactly.','crisp'],['bold','Bold and energetic','Launches, consumer apps. Whips, pops, short holds.','bold']])]},
+  {t:'Which screens?',s:'Mobile adds a phone scene and phone framing.',q:[one('platform',[['desktop','Desktop','1440×900 screens, browser-style window.','desktop'],['mobile','Mobile','Phone screens only.','mobile'],['both','Desktop and mobile','Main story on desktop, phones in their own scene.','both']])],
+    br:()=>S.platform!='desktop'?[{t:'Phone look',q:[one('mobileFrame',[['device','Device frame','Black bezel, real proportions.','device'],['floating','Floating screen','Rounded screen with a soft shadow.','floating']])]}]:[]},
+  {t:'Camera and transitions',s:'Hover to preview. You can change details after the first draft.',q:[one('camera',[['calm','Calm','One slow push per page, crossfades inside one window.','camCalm'],['dynamic','Dynamic','Pushes into details, whip pans, motion blur.','camDynamic'],['editorial','Editorial','Tilted 3D collage, card stacks, bento layouts.','camEditorial']])]},
+  {t:'What should the video show?',s:'Pick everything that applies. The storyboard updates as you go.',q:[many('show',[['logo','Logo at start and end','Zoom out of your logo and back in, so the video loops.','logo'],['flow','Main flow with clicks','Cursor, button presses, typing, real state changes.','flow'],['tour','Page tour','Main pages one after another, rows building in.','tour'],['success','Success moment','Toast or modal after the key action.','success'],['theme','Light to dark','Diagonal sweep between themes.','theme'],['components','Components','Design-system parts and their states.','components'],['mobile','Mobile screens','Phones rising into frame.','mobileShow']])],
+    br:()=>{const b=[];
+      if(S.show.includes('logo'))b.push({t:'Logo reveal',q:[one('logoReveal',[['zoom','Zoom through the icon','Camera flies into the logo mark.','zoom'],['fade','Simple fade','Logo fades in and out.','fade']])]});
+      if(S.show.includes('success'))b.push({t:'Success moment',q:[one('successType',[['toast','Toast','Small notification in a corner.','success'],['modal','Modal','Dialog over a dimmed screen.','modal']])]});
+      if(S.show.includes('theme'))b.push({t:'Themes in your file',q:[many('themes',[['dark','Dark','','theme'],['contrast','High contrast','','theme']])]});
+      if(S.show.includes('components'))b.push({t:'Component layout',q:[one('components',[['stack','Card stack','Front card shows states, then lifts away.','stack'],['bento','Bento','Several parts on one grid.','bento'],['wall','Status wall','Pills light up one by one.','wall']])]});
+      return b;}},
+  {t:'Length and where it goes',s:'Format stays 16:9, 1920×1080. You can reframe it later.',q:[{type:'chips',key:'duration',opts:[15,30,45,60].map(v=>[v,v+' s'])},{type:'chips',key:'purpose',opts:[['portfolio','Portfolio or case study'],['dribbble','Dribbble'],['linkedin','LinkedIn'],['investors','Investors or launch']]}]},
+  {t:'Sources and references',s:'Last step. Nothing renders until you approve the storyboard.',final:true},
+];
+let step=0;
+function optHTML(q){
+  if(q.type=='chips')return `<div class="chips">${q.opts.map(([v,l])=>`<button class="chip" data-k="${q.key}" data-v="${v}" aria-pressed="${S[q.key]==v}">${l}</button>`).join('')}</div>`;
+  const multi=q.type=='many';
+  return `<div class="opts${multi?' multi':''}">${q.opts.map(([v,b,s,d])=>{const on=multi?S[q.key].includes(v):S[q.key]==v;return `<button class="opt" data-k="${q.key}" data-v="${v}" data-m="${multi?1:''}" data-d="${d}" data-l="${b}" aria-pressed="${on}"><span class="tick"></span><span><b>${b}</b>${s?`<span>${s}</span>`:''}</span></button>`}).join('')}</div>`;
+}
+function render(){
+  const st=STEPS[step];const q=document.getElementById('q');
+  document.getElementById('prog').innerHTML=STEPS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('');
+  if(st.final){q.innerHTML=finalHTML();bindFinal();}
+  else{
+    const br=st.br?st.br():[];
+    q.innerHTML=`<h2>${st.t}</h2><p class="sub">${st.s}</p>${st.q.map(optHTML).join('<div style="height:14px"></div>')}${br.map(b=>`<div class="branch"><h3>${b.t}</h3>${b.q.map(optHTML).join('')}</div>`).join('')}`;
+    const sel=q.querySelector('.opt[aria-pressed=true]');if(sel)demo(sel.dataset.d,sel.dataset.l);
+  }
+  q.insertAdjacentHTML('beforeend',`<div class="nav"><button class="btn ghost" id="back" ${step?'':'disabled'}>Back</button>${st.final?'':`<button class="btn" id="next">Next</button>`}</div>`);
+  document.getElementById('back').onclick=()=>{step--;render();};
+  const nx=document.getElementById('next');if(nx)nx.onclick=()=>{step++;render();window.scrollTo({top:0,behavior:'smooth'});};
+  board();
+}
+document.getElementById('q').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;let v=b.dataset.v;if(k=='duration')v=+v;
+  if(b.dataset.m){const a=S[k];const i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v);}else S[k]=v;
+  if(b.dataset.d){shown='';demo(b.dataset.d,b.dataset.l);}
+  render();
+});
+['mouseover','focusin'].forEach(ev=>document.getElementById('q').addEventListener(ev,e=>{const b=e.target.closest('.opt');if(b)demo(b.dataset.d,b.dataset.l);}));
+
+function brief(){
+  return {version:1,character:S.character,platform:S.platform,mobileFrame:S.platform=='desktop'?null:S.mobileFrame,camera:S.camera,
+    show:S.show,logoReveal:S.show.includes('logo')?S.logoReveal:null,successType:S.show.includes('success')?S.successType:null,
+    themes:S.show.includes('theme')?S.themes:[],components:S.show.includes('components')?S.components:null,
+    duration:S.duration,purpose:S.purpose,
+    sources:{figma:S.figma.split(/\s+/).filter(Boolean),liveUrl:S.liveUrl.trim()||null},
+    references:{links:S.refLinks.split(/\s+/).filter(Boolean),files:S.files},
+    comments:S.comments.trim(),
+    output:{ratio:'16:9',draft:'1920x1080@30, no blur',hd:'1920x1080@60, motion blur',final:'3840x2160@60 after approval',format:'mp4'}};
+}
+function finalHTML(){
+  return `<h2>${STEPS[step].t}</h2><p class="sub">${STEPS[step].s}</p>
+  <label for="figma">Figma links <small>flows, components, logo</small></label><textarea id="figma" placeholder="https://www.figma.com/design/…">${S.figma}</textarea>
+  <label for="live">Live site <small>optional, recorded with real scroll and hover</small></label><input type="text" id="live" value="${S.liveUrl}" placeholder="https://">
+  <label for="refs">Reference videos <small>links, or drop files below</small></label><textarea id="refs" placeholder="https://dribbble.com/shots/…">${S.refLinks}</textarea>
+  <div class="drop" id="drop" tabindex="0">Drop screen recordings or images, or click to choose<input type="file" id="file" multiple hidden></div>
+  <ul class="files" id="files">${S.files.map(f=>`<li>${f.replace(/[<>&]/g,'')}</li>`).join('')}</ul>
+  <label for="cm">Anything else</label><textarea id="cm" placeholder="Flow order, screens to skip, brand colour for the stage…">${S.comments}</textarea>
+  <div class="branch"><h3>What happens next</h3><ol class="sum">
+    <li>Claude checks your Figma frames and fixes placeholder data, with your OK.</li>
+    <li>You get a storyboard: scenes by second, with the motion for each.</li>
+    <li>Draft video at 1920×1080, 30 fps, no motion blur, in a few minutes.</li>
+    <li>HD at 1920×1080, 60 fps with motion blur. 4K only after you approve.</li></ol></div>
+  <label>Your brief</label><pre id="json"></pre>
+  <div class="nav" style="justify-content:flex-end;margin-top:12px"><button class="btn rec" id="copy">Copy brief for Claude</button></div>
+  <p class="note" id="msg">Paste it into your chat with Claude, or keep this page open if Claude started it for you.</p>`;
+}
+function bindFinal(){
+  const upd=()=>{document.getElementById('json').textContent=JSON.stringify(brief(),null,2);board();};
+  [['figma','figma'],['live','liveUrl'],['refs','refLinks'],['cm','comments']].forEach(([id,k])=>document.getElementById(id).addEventListener('input',e=>{S[k]=e.target.value;upd();}));
+  const drop=document.getElementById('drop'),fi=document.getElementById('file');
+  const add=fl=>{for(const f of fl)S.files.push(f.name);document.getElementById('files').innerHTML=S.files.map(n=>{const li=document.createElement('li');li.textContent=n;return li.outerHTML}).join('');upd();};
+  drop.onclick=()=>fi.click();drop.onkeydown=e=>{if(e.key=='Enter'||e.key==' ')fi.click();};fi.onchange=()=>add(fi.files);
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');add(e.dataTransfer.files);};
+  document.getElementById('copy').onclick=async()=>{
+    const txt='Make a UI showcase video with this brief:\n```json\n'+JSON.stringify(brief(),null,2)+'\n```';const m=document.getElementById('msg');
+    if(location.hostname=='localhost'||location.hostname=='127.0.0.1'){try{await fetch('/brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(brief())});m.textContent='Sent to Claude. You can close this tab.';return;}catch(e){}}
+    try{await navigator.clipboard.writeText(txt);m.textContent='Copied. Paste it into your chat with Claude.';}catch(e){m.textContent='Copy blocked here. Select the brief above and copy it by hand.';}
+  };
+  upd();
+}
+render();
+}
+</script>
