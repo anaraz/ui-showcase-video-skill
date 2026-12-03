@@ -1,0 +1,149 @@
+<title>Showreel Brief v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for designers, a pro app at night
+   IDEA a compositing app: the brief is a composition, answers are layers on its timeline
+   PICTURE the program monitor playing real engine renders, timeline of scene tracks with a moving playhead
+   COLOUR ground #0c0c0e, panels #151518, lines #26262c, ink #ececf0, playhead/record #ff5a1f, track tints muted
+   TYPE Geist 700 + Geist
+   LAYOUT laptop: top bar; left panel 360px with the question, monitor fills the rest; timeline full width at the bottom
+          phone: monitor, question, timeline */
+:root{color-scheme:dark;--bg:#0c0c0e;--panel:#151518;--panel2:#1c1c20;--line:#26262c;--ink:#ececf0;--mute:#8d8d97;--acc:#ff5a1f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Geist,system-ui,sans-serif;overflow-x:clip}
+.app{min-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:10px max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.bar{display:flex;align-items:center;gap:16px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.bar h1{font-size:17px;font-weight:600;margin:0;white-space:nowrap}
+.steps{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto}
+.steps button{flex:none;font:inherit;font-size:13px;color:var(--mute);background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 10px;white-space:nowrap;cursor:pointer}
+.steps button.on{color:var(--ink);background:var(--panel2);border-color:var(--line)}
+.steps button.done{color:var(--ink)}
+.bar .sp{flex:1}
+.go{flex:none;font:inherit;font-weight:600;font-size:14px;padding:9px 16px;border-radius:9px;border:0;background:var(--acc);color:#fff;cursor:pointer;white-space:nowrap;min-height:38px}
+.main{display:grid;grid-template-columns:360px minmax(0,1fr);gap:10px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;overflow:auto}
+h2{font-size:24px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 16px;font-size:14px}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:20px 72px minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:8px 10px 8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.opt:hover,.opt:focus-visible,.opt.hot{border-color:#4a4a54;outline:none}
+.opt[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--panel2))}
+.opt b{display:block;font-weight:600;font-size:14px}
+.opt span.d{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.tick{width:18px;height:18px;border-radius:5px;border:1.5px solid #4a4a54;display:grid;place-items:center}
+.opt[aria-pressed=true] .tick{background:var(--acc);border-color:var(--acc)}
+.opt[aria-pressed=true] .tick::after{content:"";width:8px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.th{width:72px;aspect-ratio:16/9;border-radius:5px;overflow:hidden;background:#000;display:block}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th.none{display:grid;place-items:center;color:var(--mute);font-size:11px;border:1px dashed var(--line);background:transparent}
+.nav{display:flex;justify-content:space-between;margin-top:16px;gap:10px}
+.btn{font:inherit;font-size:14px;font-weight:600;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;min-height:38px}
+/* monitor */
+.mon{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;min-height:0}
+.view{position:relative;display:grid;place-items:center;padding:14px;min-height:0;background:radial-gradient(ellipse at 50% 40%,#1b1b20 0%,#0c0c0e 70%)}
+.frame{position:relative;width:100%;max-height:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #2a2a30,0 30px 80px rgba(0,0,0,.6)}
+.frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:20px}
+.glass{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);padding:10px 14px;border-radius:12px;background:rgba(20,20,24,.55);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border:1px solid rgba(255,255,255,.12)}
+.glass b{display:block;font-size:14px}.glass span{color:#c4c4cc;font-size:13px}
+.tc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 14px;border-top:1px solid var(--line);color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.tc .t{color:var(--ink);font-weight:600}
+/* timeline */
+.tl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px 14px}
+.tlh{display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:13px;margin-bottom:8px;flex-wrap:wrap}
+.tlh b{color:var(--ink);font-weight:600}
+.tracks{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);row-gap:6px;column-gap:10px}
+.ruler{grid-column:2;position:relative;height:18px;border-bottom:1px solid var(--line)}
+.ruler span{position:absolute;bottom:3px;font-size:11px;color:var(--mute);transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.ruler i{position:absolute;bottom:0;width:1px;height:5px;background:#3a3a42}
+.lab{font-size:12px;color:var(--mute);display:flex;align-items:center;white-space:nowrap}
+.lane{position:relative;height:30px;border-radius:6px;background:#111114}
+.clip{position:absolute;top:0;bottom:0;border-radius:6px;padding:0 8px;display:flex;align-items:center;font-size:12px;color:#0c0c0e;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(0,0,0,.25);cursor:pointer}
+.clip.hot{outline:2px solid #fff;outline-offset:1px}
+.ph{position:absolute;top:0;bottom:-4px;width:2px;background:var(--acc);pointer-events:none}
+.ph::before{content:"";position:absolute;top:-2px;left:-5px;border:6px solid transparent;border-top:8px solid var(--acc)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.mon{order:-1}.view{min-height:0}.bar h1,.bar .sp{display:none}.bar{padding:8px;gap:8px}}
+@media(max-width:600px){.tracks{grid-template-columns:64px minmax(0,1fr)}.opt{grid-template-columns:18px 60px minmax(0,1fr)}.th{width:60px}}
+@media(min-width:901px){html,body{height:100%}.app{height:100%}}
+@media(prefers-reduced-motion:reduce){.ph{transition:none}}
+</style>
+
+<div class="app">
+  <div class="bar">
+    <h1>Showreel brief</h1>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div class="sp"></div>
+    <button class="go" id="go">Start video</button>
+  </div>
+  <div class="main">
+    <section class="panel" id="q"></section>
+    <div class="mon">
+      <div class="view"><div class="frame" id="frame"><video id="vid" muted loop playsinline autoplay></video><div class="empty" id="empty" hidden></div><div class="glass" id="glass"><b id="gt"></b><span id="gd"></span></div></div></div>
+      <div class="tc"><span><span class="t" id="tcode">0:00</span> / <span id="tdur">0:30</span></span><span>1920×1080 · 60 fps · 16:9</span></div>
+    </div>
+  </div>
+  <div class="tl">
+    <div class="tlh"><span><b id="tlt">Storyboard</b> · <span id="tlm"></span></span><span>Draft → HD → 4K after approval</span></div>
+    <div class="tracks" id="tracks"></div>
+  </div>
+</div>
+
+<script>
+{
+const STEPS=['Character','Screens','Camera','Content','Length','Sources'];
+const cur=3;
+const SC=[
+  {k:'logo',b:'Logo at start and end',d:'Zoom out of your logo and back in. The video loops.',clip:'logo',w:1.2,c:'#ffb79f',track:'Brand'},
+  {k:'flow',b:'Main flow with clicks',d:'Cursor, presses, typing, real state changes.',clip:'flow',w:3,c:'#b9c8ff',track:'Story'},
+  {k:'success',b:'Success moment',d:'Toast or modal after the key action.',clip:'success',w:.9,c:'#ffe08a',track:'Story'},
+  {k:'tour',b:'Page tour',d:'Pages one after another, rows building in.',clip:'tour',w:2,c:'#c6ebb4',track:'Story'},
+  {k:'theme',b:'Light to dark',d:'Diagonal sweep between themes.',clip:'theme',w:1,c:'#c9c9d4',track:'Showcase'},
+  {k:'components',b:'Components',d:'Design-system parts and their states.',clip:null,w:1.5,c:'#e2c6ff',track:'Showcase'},
+  {k:'mobile',b:'Mobile screens',d:'Phones rise into frame.',clip:'mobile',w:1.1,c:'#a9e8df',track:'Showcase'},
+];
+const S={show:new Set(['logo','flow','success','tour','theme','mobile']),dur:30,hot:'flow'};
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
+$('steps').innerHTML=STEPS.map((s,i)=>`<button class="${i==cur?'on':i<cur?'done':''}">${i+1}. ${s}</button>`).join('');
+
+function panel(){
+  $('q').innerHTML=`<h2>What should the video show?</h2><p class="sub">Every option is a real render from the engine. Hover to play it.</p>
+  <div class="opts">${SC.map(s=>`<button class="opt${S.hot==s.k?' hot':''}" data-k="${s.k}" aria-pressed="${S.show.has(s.k)}"><span class="tick"></span>${s.clip?`<span class="th"><img src="clips/${s.clip}.jpg" alt=""></span>`:`<span class="th none">soon</span>`}<span><b>${s.b}</b><span class="d">${s.d}</span></span></button>`).join('')}</div>
+  <div class="nav"><button class="btn">Back</button><button class="btn">Next</button></div>`;
+}
+function play(k){
+  const s=SC.find(x=>x.k==k);if(!s)return;S.hot=k;
+  const v=$('vid');$('gt').textContent=s.b;$('gd').textContent=s.d;
+  if(s.clip){$('empty').hidden=true;v.hidden=false;if(!v.src.endsWith(s.clip+'.webm')){v.src='clips/'+s.clip+'.webm';v.play().catch(()=>{});}}
+  else{v.hidden=true;v.removeAttribute('src');$('empty').hidden=false;$('empty').textContent='Demo clip for this recipe is not rendered yet';}
+  document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('hot',o.dataset.k==k));
+  document.querySelectorAll('.clip').forEach(o=>o.classList.toggle('hot',o.dataset.k==k));
+}
+let segs=[];
+const TRACKS=['Brand','Story','Showcase'];
+// logo takes the first and last moments (loop); the other scenes run in order between them
+function layout(){const on=SC.filter(s=>S.show.has(s.k));const sum=on.reduce((a,s)=>a+s.w,0)||1;const lg=on.find(s=>s.k=='logo');
+  let t=lg?S.dur*lg.w/sum*.55:0;
+  segs=on.map(s=>{const d=S.dur*s.w/sum;if(s.k=='logo')return {...s,parts:[[0,d*.55],[S.dur-d*.45,d*.45]]};const g={...s,parts:[[t,d]]};t+=d;return g;});
+  return on.length;}
+function timeline(){
+  const n=layout();const ticks=[];for(let x=0;x<=S.dur;x+=5)ticks.push(x);
+  $('tracks').innerHTML=`<div></div><div class="ruler">${ticks.map(x=>`<i style="left:${x/S.dur*100}%"></i><span style="left:${Math.min(97,Math.max(3,x/S.dur*100))}%">${x}s</span>`).join('')}</div>`+
+    TRACKS.map(tr=>`<div class="lab">${tr}</div><div class="lane">${segs.filter(s=>s.track==tr).map(s=>s.parts.map(([a,d])=>`<div class="clip${S.hot==s.k?' hot':''}" data-k="${s.k}" style="left:${a/S.dur*100}%;width:calc(${d/S.dur*100}% - 2px);background:${s.c}" title="${s.b}">${d/S.dur>.1?s.b:''}</div>`).join('')).join('')}</div>`).join('')+
+    `<div class="ph" id="ph"></div>`;
+  $('tlm').textContent=`${S.dur} s · ${n} scenes`;$('tdur').textContent=fmt(S.dur);
+}
+panel();timeline();play(S.hot);
+$('q').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const k=b.dataset.k;S.show.has(k)?S.show.delete(k):S.show.add(k);panel();timeline();play(k);});
+['mouseover','focusin'].forEach(ev=>$('q').addEventListener(ev,e=>{const b=e.target.closest('.opt');if(b&&b.dataset.k!=S.hot)play(b.dataset.k);}));
+$('tracks').addEventListener('mouseover',e=>{const c=e.target.closest('.clip');if(c&&c.dataset.k!=S.hot)play(c.dataset.k);});
+// playhead runs over the storyboard in real time
+const t0=performance.now();
+function tick(now){const t=((now-t0)/1000)%S.dur;const ph=$('ph');if(ph){const lane=document.querySelector('.lane');if(lane){const x=lane.offsetLeft+lane.offsetWidth*t/S.dur;ph.style.left=x+'px';}}$('tcode').textContent=fmt(t);requestAnimationFrame(tick);}
+requestAnimationFrame(tick);
+$('go').onclick=()=>{$('gt').textContent='Brief ready';$('gd').textContent='In the full version this starts Claude on your brief.';};
+}
+</script>
