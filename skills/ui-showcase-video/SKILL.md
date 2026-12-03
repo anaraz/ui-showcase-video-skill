@@ -9,6 +9,8 @@ Turn real product screens (Figma) into a polished motion showreel: logo intro/ou
 
 Core rule: **never redraw or alter the UI**. Animate exported pixels only. Extra states (selected, collapsed, filtered, dark) are created in Figma first, then exported.
 
+**Default camera: smooth.** Unless the user attaches a reference or asks for fast, snappy, whip-style cuts, every zoom and pan is a slow keyframed move: smootherstep easing, zoom interpolated in log space, pushes 1.2–1.8 s, pulls 1.3–1.5 s, then a slow drift (+3–5% zoom) while the UI acts. Never chase targets with springs or snap between elements. Zoom hard on the thing being chosen (a filter, a checkbox, a menu item), keep the crop inside the screen where possible.
+
 **Source is a live website, not Figma?** Follow `live-site/LIVE-SITE.md` instead of sections 3–5: deterministic frame-by-frame capture of the real site, scripted scroll/hover/click story, calm stage with slow keyframed camera close-ups, elements running out of the screen, 16:9 or 4:5 (feed) up to 4K. Sections 6–8 still apply.
 
 Requirements: Figma MCP connector, Python (Pillow, numpy, scipy), Node + Playwright with Chromium, ffmpeg.

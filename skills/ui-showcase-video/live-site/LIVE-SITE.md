@@ -9,6 +9,7 @@ Two worked examples (ar-portfolio, Dec 2026):
 | Files | Film | Output |
 |---|---|---|
 | `capture_overview.py` + `composite_overview.py` | multi-page overview: home full scroll → Who am I → Skills → a folder page; no camera moves | 16:9, 1920×1080, 60 fps, ~40 s |
+| `capture_flow.py` + `composite_flow.py` | product flow cover (NDA redesign): static legacy screen → Arc UI image-compare slider reveals the new product → filters, bulk select, request modal; studio backdrop with rainbow light, frosted glass frame, drawn cursor, hard zooms | 16:9, 1920×1080 (scale 2 → 4K), 60 fps, ~21 s |
 | `capture_closeup.py` + `composite_closeup.py` | one page with camera close-ups on figures and photos, figures running in from outside the screen | 4:5, 2160×2700 (4K), 60 fps, ~18 s |
 
 Shared: `rserve.py` (static server with Range requests), `shim.js` (deterministic time). Copy an example, edit its
@@ -95,6 +96,18 @@ Screen recordings judder and drop frames. Render every frame on a paused clock i
 - **Spacing**: stagger the starts so they enter one by one (~0.4 s apart). At 0.1 s apart, big figures pile into one blob.
 - Colour: inside the screen in their page colour, outside in a backdrop-contrast colour (white); the outside part fades
   out as they settle.
+
+## 6b. Product flows in an app (lessons from the Tessera film)
+- Get to the start screen in real time before pausing the clock (pre-roll), then film from there.
+- Resolve click targets live and only accept the element actually on top at its centre (`elementFromPoint`): stale dialogs,
+  backdrops and off-screen duplicates otherwise steal the cursor. Match text on the element's own text nodes (labels with badges).
+- If a target isn't on screen yet, keep the cursor where it is; a click into nothing closes modals and derails the flow.
+- Screenshots don't include the OS cursor: draw one in the composite from the recorded mouse + press state (scale 0.9 on press).
+- Before → after: a static "before" screen and the live "after" capture split at the divider, Arc UI image-compare look
+  (2 px white line, 40 px pill handle that morphs to 56×36 while dragged, chevrons spread, frosted Before/After chips that fade
+  as the divider reaches them). Drag with the drawn cursor, then let the divider finish off the edge as the chrome fades.
+- Glass stage: light wall + bluish floor, a soft blurred spectrum band as the light, the screen in a frosted bezel (blurred,
+  milky backdrop + white rim), contact shadow on the floor. Prerender the stage at 2× and crop it per frame.
 
 ## 7. QA before sending
 - Contact sheet of the whole film (every 24–30th frame) plus dense sheets (every 6–12th) for each entrance, push and
