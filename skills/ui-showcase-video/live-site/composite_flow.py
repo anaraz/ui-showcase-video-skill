@@ -9,8 +9,11 @@ S = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
 OW, OH = round(1920 * S), round(1080 * S)
 meta = json.load(open(f"meta_t{2 if S == 1 else 4}.json")); FPS = meta["fps"]; DSF = meta["dsf"]
 FR_DIR = f"frames_t{DSF}"
-END = 20.6; N = round(END * FPS)
+END = 20.6
+OFF = 0.5                               # the film starts here (capture time): the slider is already on screen
+N = round((END - OFF) * FPS)
 f0, f1 = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (0, N)
+if f1 <= 0: f1 = N
 
 # ---- stage geometry, in stage px at scale 1 (1920x1080); everything is drawn at 2x and cropped by the camera
 K = 2                                   # stage oversampling
@@ -66,30 +69,29 @@ def build_stage():
 stage = build_stage()
 
 # ---- camera: (t, centre x CSS, centre y CSS, zoom)
-CAM = [(0.0, 720, 470, 1.00), (1.0, 720, 470, 1.03), (3.9, 720, 465, 1.05),
-       (5.0, 470, 300, 1.42), (6.3, 440, 270, 1.48),                  # results: survey signals and response rate
-       (7.3, 640, 330, 1.18),                                          # back out as the cursor heads for the breadcrumb
-       (8.35, 700, 360, 1.12), (9.3, 1200, 640, 2.05), (11.25, 1215, 655, 2.18),   # into the filter drawer: Risk exposure → Severe → Show
+CAM = [(0.0, 720, 470, 1.00), (0.9, 720, 469, 1.012), (4.4, 716, 462, 1.07),   # wide, a slow continuous push through the slider
+       (6.4, 560, 340, 1.36), (7.3, 540, 325, 1.40),                  # one long glide onto the results, still drifting
+       (8.35, 700, 360, 1.12),                                         # back out as the cursor heads for the breadcrumb
+       (9.3, 1200, 640, 2.05), (11.25, 1215, 655, 2.18),   # into the filter drawer: Risk exposure → Severe → Show
        (12.1, 560, 300, 1.55), (13.2, 600, 290, 1.62),                 # 161 suppliers, select all
        (14.0, 830, 630, 1.62), (14.85, 840, 645, 1.66),              # bulk bar → Request → Worker Pulse survey
        (15.7, 720, 450, 1.32), (18.4, 725, 455, 1.40),                 # request modal, three steps
        (19.6, 720, 470, 1.04), (END, 720, 470, 1.02)]                  # wide: list updated, toast
+from scipy.interpolate import PchipInterpolator
+_ct = np.array([c[0] for c in CAM]); _cv = np.array([[c[1], c[2], math.log(c[3])] for c in CAM])
+_cam = PchipInterpolator(_ct, _cv, axis=0)      # one continuous path: no stop-and-go between keyframes, no overshoot
 def camera(t):
-    for a, b in zip(CAM, CAM[1:]):
-        if t <= b[0]:
-            w = smoother((t - a[0]) / (b[0] - a[0]))
-            return a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w, math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * w)
-    return CAM[-1][1:]
+    x, y, lz = _cam(min(max(t, 0.0), END)); return float(x), float(y), math.exp(float(lz))
 
 # ---- before/after slider (Arc UI image-compare), positions in % of the screen width
 SL_IN, SL_GRAB, SL_DRAG0, SL_DRAG1, SL_REL, SL_OUT0, SL_OUT1 = 0.9, 1.45, 1.6, 3.55, 3.7, 3.95, 4.45
 P0, P1 = 94.0, 6.0
 HANDLE_Y = 450                          # CSS, the frame's vertical centre
 def slider(t):
-    if t < SL_IN or t > SL_OUT1: return None
+    if t > SL_OUT1: return None
     p = P0 + (P1 - P0) * smoother((t - SL_DRAG0) / (SL_DRAG1 - SL_DRAG0))
     p *= 1 - smoother((t - SL_OUT0) / (SL_OUT1 - SL_OUT0))          # as the slider fades, the last sliver of before slides out
-    alpha = smoother((t - SL_IN) / 0.45) * (1 - smoother((t - SL_OUT0) / (SL_OUT1 - SL_OUT0)))
+    alpha = 1 - smoother((t - SL_OUT0) / (SL_OUT1 - SL_OUT0))      # present from the first frame, fades after the reveal
     press = smoother((t - SL_GRAB - 0.08) / 0.22) * (1 - smoother((t - SL_REL) / 0.22))
     return p, alpha, press
 before = Image.open('before_2.png').convert('RGB')
@@ -131,10 +133,10 @@ def draw_slider(img, sx, sy, z, p, alpha, press, site_box):
     lx = sx + 1440 * p / 100 * z
     d.rectangle([lx - 1 * z, sy, lx + 1 * z, sy + 900 * z], fill=(255, 255, 255, 255))
     w = (40 + 16 * press) * z; h = (40 - 4 * press) * z; cy = sy + HANDLE_Y * z
-    hs = Image.new('RGBA', img.size, (0, 0, 0, 0)); ImageDraw.Draw(hs).rounded_rectangle([lx - w / 2, cy - h / 2 + 2 * z, lx + w / 2, cy + h / 2 + 2 * z], h / 2, fill=(0, 0, 0, 60))
+    hs = Image.new('RGBA', img.size, (0, 0, 0, 0)); ImageDraw.Draw(hs).rounded_rectangle([lx - w / 2, cy - h / 2 + 2 * z, lx + w / 2, cy + h / 2 + 2 * z], min(w, h) / 2 - 0.5, fill=(0, 0, 0, 60))
     over.alpha_composite(hs.filter(ImageFilter.GaussianBlur(4 * z)))
     d = ImageDraw.Draw(over)
-    d.rounded_rectangle([lx - w / 2, cy - h / 2, lx + w / 2, cy + h / 2], h / 2, fill=(255, 255, 255, 255), outline=(222, 222, 226, 255), width=max(1, round(z)))
+    d.rounded_rectangle([lx - w / 2, cy - h / 2, lx + w / 2, cy + h / 2], min(w, h) / 2 - 0.5, fill=(255, 255, 255, 255), outline=(222, 222, 226, 255), width=max(1, round(z)))
     chevrons(d, lx, cy, z * 0.8, 4 * press, (20, 20, 22, 255))
     # captions on frosted chips; each fades as the divider reaches it
     f = ImageFont.truetype(FONT, max(6, round(12 * z)))
@@ -154,39 +156,63 @@ def draw_slider(img, sx, sy, z, p, alpha, press, site_box):
         over.putalpha(over.getchannel('A').point(lambda v: v * alpha))
     return Image.alpha_composite(img.convert('RGBA'), over).convert('RGB')
 
-# ---- render
-ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-',
-                       '-c:v', 'libx264', '-preset', 'veryfast' if S == 1 else 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', sys.argv[1]], stdin=subprocess.PIPE)
-for fr in range(f0, f1):
-    t = fr / FPS
-    cx, cy, z = camera(t)
-    vw, vh = 1920 / z, 1080 / z
-    x0 = min(max(OX + cx * F - vw / 2, 0), 1920 - vw); y0 = min(max(OY + cy * F - vh / 2, 0), 1080 - vh)
-    img = stage.resize((OW, OH), Image.BICUBIC, box=(x0 * K, y0 * K, (x0 + vw) * K, (y0 + vh) * K))
-    q = OW / vw                                   # output px per stage px
-    sx, sy = (OX - x0) * q, (OY - y0) * q; zc = F * q   # output px per CSS px
-    rx0, ry0, rx1, ry1 = sx, sy, sx + 1440 * zc, sy + 900 * zc
-    ix0, iy0, ix1, iy1 = max(0, math.floor(rx0)), max(0, math.floor(ry0)), min(OW, math.ceil(rx1)), min(OH, math.ceil(ry1))
+# ---- render: everything that belongs to the screen is drawn into the site frame first, then ONE resample with a
+# fractional box places it; the stage is one more fractional-box resample. Nothing is rounded to output pixels, so slow
+# moves glide instead of stepping. SB sub-samples across the shutter give a light motion blur.
+SB = int(sys.argv[5]) if len(sys.argv) > 5 else 3
+PAD = 8
+_alpha = {}
+def screen_alpha(size):          # rounded corners, antialiased, computed once
+    if size not in _alpha:
+        am = Image.new('L', (size[0] * 2, size[1] * 2), 0)
+        ImageDraw.Draw(am).rounded_rectangle([0, 0, size[0] * 2 - 1, size[1] * 2 - 1], RS / F * DSF * 2, fill=255)
+        _alpha[size] = am.resize(size, Image.LANCZOS)
+    return _alpha[size]
+def site_rgba(fr, t):
     site = Image.open(f'{FR_DIR}/{min(fr, meta["frames"] - 1):05d}.jpg').convert('RGB')
     sl = slider(t)
     if sl:
-        cut = round(site.width * sl[0] / 100)
-        site.paste(before.resize(site.size) .crop((0, 0, cut, site.height)), (0, 0))
+        cut = sl[0] / 100 * site.width
+        b = before if before.size == site.size else before.resize(site.size)
+        m = Image.new('L', site.size, 0); ImageDraw.Draw(m).rectangle([0, 0, cut, site.height], fill=255)
+        site.paste(b, (0, 0), m.resize(site.size) if False else m)
+        site = draw_slider(site, 0, 0, DSF, *sl, None)
     elif t < SL_IN:
-        site = before.resize(site.size)
-    k_ = site.width / (rx1 - rx0)
-    box = (max(0., (ix0 - rx0) * k_), max(0., (iy0 - ry0) * k_), min(site.width, (ix1 - rx0) * k_), min(site.height, (iy1 - ry0) * k_))
-    mask = Image.new('L', (OW, OH), 0); ImageDraw.Draw(mask).rounded_rectangle([rx0, ry0, rx1 - 1, ry1 - 1], RS * q, fill=255)
-    img.paste(site.resize((ix1 - ix0, iy1 - iy0), Image.LANCZOS, box=box), (ix0, iy0), mask.crop((ix0, iy0, ix1, iy1)))
-    if sl: img = draw_slider(img, sx, sy, zc, *sl, None)
-    # cursor: slider phase drawn from the slider script, then the capture's recorded mouse
+        site = (before if before.size == site.size else before.resize(site.size)).copy()
     if t < 4.6: mx, my = slider_cursor(t); pressed = 1 if SL_GRAB + .05 <= t <= SL_REL else 0
     else: mx, my = meta['mouse'][str(fr)]; pressed = meta['press'][str(fr)]
-    cs = zc * CUR_CSS * (0.9 if pressed else 1.0)
+    cs = DSF * CUR_CSS * (0.9 if pressed else 1.0)
     spr = CUR.resize((max(1, round(CUR.width * cs)), max(1, round(CUR.height * cs))), Image.LANCZOS)
-    px, py = round(sx + mx * zc - CUR_HOT * cs), round(sy + my * zc - CUR_HOT * cs)
-    l, tp = max(0, -px), max(0, -py); r, bt = min(spr.width, OW - px), min(spr.height, OH - py)
-    if r > l and bt > tp: img = img.convert('RGBA'); img.alpha_composite(spr.crop((l, tp, r, bt)), (px + l, py + tp)); img = img.convert('RGB')
-    ff.stdin.write(img.tobytes())
+    out = Image.new('RGBA', (site.width + 2 * PAD, site.height + 2 * PAD), (0, 0, 0, 0))
+    rgba = site.convert('RGBA'); rgba.putalpha(screen_alpha(site.size))
+    out.paste(rgba, (PAD, PAD))
+    px, py = round(PAD + mx * DSF - CUR_HOT * cs), round(PAD + my * DSF - CUR_HOT * cs)
+    l, tp = max(0, -px), max(0, -py); r, bt = min(spr.width, out.width - px), min(spr.height, out.height - py)
+    if r > l and bt > tp: out.alpha_composite(spr.crop((l, tp, r, bt)), (px + l, py + tp))
+    return out
+def render(site, t):
+    cx, cy, z = camera(t)
+    vw, vh = 1920 / z, 1080 / z
+    x0 = min(max(OX + cx * F - vw / 2, 0), 1920 - vw); y0 = min(max(OY + cy * F - vh / 2, 0), 1080 - vh)
+    img = stage.resize((OW, OH), Image.BICUBIC, box=(x0 * K, y0 * K, (x0 + vw) * K, (y0 + vh) * K)).convert('RGBA')
+    q = OW / vw; zc = F * q
+    k_ = DSF / zc                                       # site px per output px
+    sx, sy = (OX - x0) * q, (OY - y0) * q                # screen origin, output px (fractional)
+    ex0, ey0 = sx - PAD / k_, sy - PAD / k_; ex1, ey1 = ex0 + site.width / k_, ey0 + site.height / k_
+    ix0, iy0, ix1, iy1 = max(0, math.ceil(ex0)), max(0, math.ceil(ey0)), min(OW, math.floor(ex1)), min(OH, math.floor(ey1))   # inside the transparent pad
+    if ix1 > ix0 and iy1 > iy0:
+        box = ((ix0 - ex0) * k_, (iy0 - ey0) * k_, (ix1 - ex0) * k_, (iy1 - ey0) * k_)
+        part = site.resize((ix1 - ix0, iy1 - iy0), Image.LANCZOS, box=box)
+        img.alpha_composite(part, (ix0, iy0))
+    return np.asarray(img.convert('RGB'), dtype=np.float32)
+
+ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-',
+                       '-c:v', 'libx264', '-preset', 'veryfast' if S == 1 else 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', sys.argv[1]], stdin=subprocess.PIPE)
+OFFN = round(OFF * FPS)
+for vf in range(f0, f1):
+    fr = vf + OFFN; t = fr / FPS                       # capture frame / capture time
+    site = site_rgba(fr, t)
+    acc = sum(render(site, t + (k - (SB - 1) / 2) / (SB * FPS) * 0.5) for k in range(SB)) / SB   # 180° shutter
+    ff.stdin.write(acc.clip(0, 255).astype(np.uint8).tobytes())
 ff.stdin.close(); ff.wait()
 print('done', sys.argv[1])

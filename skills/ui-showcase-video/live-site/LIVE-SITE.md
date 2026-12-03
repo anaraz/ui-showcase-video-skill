@@ -97,6 +97,26 @@ Screen recordings judder and drop frames. Render every frame on a paused clock i
 - Colour: inside the screen in their page colour, outside in a backdrop-contrast colour (white); the outside part fades
   out as they settle.
 
+## 6a. Smoothness rules (non-negotiable)
+- Subpixel compositing: draw slider, chips, cursor, highlights into the captured site frame (site px), give the site
+  frame its own antialiased rounded alpha (computed once) and a transparent pad, then place it with a single
+  `resize(size, box=fractional)`; crop the 2× stage the same way. Integer-rounded pastes/masks/overlays = visible jitter.
+- Camera: PCHIP through `(t, cx, cy, log zoom)` keyframes → one continuous move with no stops between keyframes and no
+  overshoot. Holds are repeated keyframes. Smootherstep per segment looked fine on paper but stops every second.
+- Motion blur: average 3 renders at t ± 1/4 frame (180° shutter). Cost ×3 (~0.45 s/frame at 1080p on 2 cores).
+- Measure before sending: phase-correlation shift between consecutive frames (480×270 grey, Hann window); report
+  mean and p95 of |Δshift|. Target mean ≲0.1, p95 ≲0.3 px/frame² (1080p). The stop-go + rounded version measured 0.30 / 1.73.
+- First frame = composed shot (no chrome fading in at 0.0 s): start the film later in the timeline (`OFF`).
+
+## 6c. Metrics build-in (redesigned screens only)
+- `metrics_in.js`, injected after the clock is paused: `__metricsIn({ when, numbers, bars, barsX, dots, rings, fades })`.
+  `when(el)` returns the start time in seconds; for a before/after slider, solve the divider curve for the element's
+  centre x so each metric builds just after the divider uncovers it (elements already uncovered start ~0.5 s in).
+- Inject with `pg.evaluate('() => { ' + src + '; return 1; }')`: a bare function string would be called with `null`.
+- Durations: count-up 1.0 s ease-out-cubic with a 0.45 s fade-up; bars 0.8 s, 70 ms stagger; progress 1.0 s; rings 0.9 s,
+  150 ms per segment; dots 0.3 s, 6 ms stagger. Use `tabular-nums` while counting so digits don't jitter.
+- Never animate the legacy/before screen.
+
 ## 6b. Product flows in an app (lessons from the Tessera film)
 - Get to the start screen in real time before pausing the clock (pre-roll), then film from there.
 - Resolve click targets live and only accept the element actually on top at its centre (`elementFromPoint`): stale dialogs,

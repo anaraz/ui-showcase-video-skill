@@ -73,6 +73,20 @@ def main():
         # from here on time only moves frame by frame
         now = pg.evaluate('Date.now()'); pg.clock.pause_at(now + 50)
         cdp = ctx.new_cdp_session(pg); cdp.send('Animation.enable'); cdp.send('Animation.setPlaybackRate', {'playbackRate': 0})
+        # metrics build in on the new UI as the before/after divider passes them (composite draws the divider on the same schedule)
+        pg.evaluate('() => { ' + open('metrics_in.js').read() + '\n; return 1; }')   # a bare function string would be called with null
+        n_counters = pg.evaluate('''() => {
+          const P0 = 94, P1 = 6, D0 = 1.6, D1 = 3.55, TMIN = 1.0;
+          const sm = u => { u = Math.min(Math.max(u, 0), 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+          const p = t => P0 + (P1 - P0) * sm((t - D0) / (D1 - D0));
+          const when = e => { const r = e.getBoundingClientRect(), q = (r.left + r.width / 2) / innerWidth * 100;
+            if (q >= P0) return TMIN; let lo = D0, hi = D1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (p(m) > q) lo = m; else hi = m; }
+            return Math.max(TMIN, hi + 0.05); };
+          return window.__metricsIn({ when,
+            numbers: '.big-num, .mid-num, .panel.overall .legend b, .kv b, .dlegend b',
+            bars: '.vcol i', barsX: '.progress-fill', dots: '.waffle i', rings: '.donut-seg', fades: '.progress-target' });
+        }''')
+        print('counters', n_counters, flush=True)
         clock_ms, cache, down_until = 0, {}, -1
         N = round(DUR * FPS); t0 = time.time()
         clicks = {round(c * FPS): c for c in CLICKS}
