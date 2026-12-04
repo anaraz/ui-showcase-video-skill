@@ -27,6 +27,15 @@ button{font:inherit;color:inherit}
 .miss{font-size:13px;color:var(--mute);white-space:nowrap}
 .go{flex:none;font-weight:600;font-size:14px;padding:9px 16px;border-radius:9px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;min-height:38px}
 .go:disabled{opacity:.35;cursor:not-allowed}
+.info{position:relative;flex:none}
+.info>button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.info>button svg{width:17px;height:17px}
+.info>button:hover,.info.open>button{color:var(--ink)}
+.pop{position:absolute;right:0;top:calc(100% + 10px);width:min(360px,calc(100vw - 32px));background:var(--panel2);border:1px solid #33333a;border-radius:12px;padding:16px 18px;box-shadow:0 18px 40px rgba(0,0,0,.5);display:none;z-index:30}
+.pop h4{margin:0 0 8px;font-size:15px;font-weight:600}
+@media(hover:hover){.info:hover .pop{display:block}}
+.info.open .pop{display:block}
+@media(max-width:700px){.pop{right:-60px}}
 /* page + sections */
 .page{display:grid;gap:12px}
 .head{padding:28px 24px 4px}
@@ -114,6 +123,7 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 6px;color:var(--in
 label small{font-weight:400;color:var(--mute)}
 textarea,input[type=text]{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 textarea{min-height:64px;resize:vertical}
+::placeholder{color:#55555e;opacity:1}
 .stp{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;height:32px}
 .stp button{width:30px;height:30px;border:0;background:transparent;color:var(--mute);cursor:pointer;font-size:15px;line-height:1}
 .stp button:hover{color:var(--ink)}
@@ -131,7 +141,7 @@ textarea{min-height:64px;resize:vertical}
 .sb .bi{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#0c0c0e}
 .sb .bi svg{width:17px;height:17px}
 .sb b{font-size:15px;font-weight:600}
-.sb .ft{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.sb{grid-template-columns:auto minmax(0,1fr) auto}
 /* motion preferences: second priority, small */
 .mrow .card{width:clamp(150px,13vw,176px);padding:6px 6px 8px}
 .mrow .media{aspect-ratio:16/10;margin-bottom:7px}
@@ -140,6 +150,7 @@ textarea{min-height:64px;resize:vertical}
 /* sources */
 .form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .fsec{padding:22px 0 22px}
+.full2{grid-column:1/-1}
 .fsec .body{padding:0 24px}
 .drop{border:1px dashed #3a3a42;border-radius:10px;padding:14px;color:var(--mute);font-size:14px;cursor:pointer;text-align:center;margin-top:10px}
 .drop.over{border-color:var(--ink);color:var(--ink)}
@@ -188,14 +199,16 @@ textarea{min-height:64px;resize:vertical}
   <div class="pn bar">
     <h1>Showreel builder</h1>
     <nav class="steps" id="steps" aria-label="Steps"></nav>
-    <span class="miss" id="miss"></span>
+    <span class="miss" id="miss" hidden></span>
+    <span class="info" id="info"><button aria-label="What happens after Start render" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+      <div class="pop" role="dialog" aria-label="After Start render"><h4>After Start render</h4><ol class="sum"><li>Claude checks your frames and fixes placeholder data, with your OK.</li><li>It reads the design, picks the motion for each story block, and tells you which preferences didn't fit.</li><li>You get the storyboard back with exact frames for each block.</li><li>Draft video in a few minutes, then HD with motion blur. 4K after you approve the HD.</li></ol></div></span>
     <button class="go" id="go" disabled>Start render</button>
   </div>
 
   <div class="page" id="step"></div>
 
   <div class="page" id="content" hidden>
-    <div class="pn head" style="padding-bottom:22px"><h2>Build the story</h2><p class="lead">Start from the suggested template or change it. Blocks are parts of your story: add, reorder, trim, and write on-screen text. Claude picks the motion for each block after it reads your design.</p></div>
+    <div class="pn head" style="padding-bottom:22px"><h2>Build the story</h2><p class="lead">Start from the suggested template or change it. Add, reorder and trim blocks. Claude picks the motion for each block after it reads your design.</p></div>
     <section class="bld">
       <div class="pn mon">
         <div class="scrn" id="scrn"><div class="ab L0" id="L0"></div><div class="ab L1" id="L1" hidden></div></div>
@@ -335,8 +348,7 @@ const STORY=[
   {k:'uilib',c:'show',b:'UI library',ic:'grid',dur:3,col:'#e2c6ff',prev:'uilib'},
   {k:'mobile',c:'show',b:'Mobile showcase',ic:'phone',dur:3,col:'#a9e8df',prev:'mobile'},
   {k:'desktop',c:'show',b:'Desktop showcase',ic:'monitor',dur:3,col:'#bfe3f2',prev:'desktop'},
-  {k:'title',c:'text',b:'Title card',ic:'type',dur:2,col:'#f0f0f3',prev:'title',text:'Your headline',sub:'One line about the product'},
-  {k:'caption',c:'text',b:'Feature with caption',ic:'caption',dur:3,col:'#e6e6ea',prev:'caption',text:'Feature in one line'},
+  {k:'title',c:'text',b:'Text',ic:'type',dur:2,col:'#f0f0f3',prev:'title',text:'Your headline',sub:''},
 ];
 const SCAT=[['all','All'],['open','Open and close'],['journey','Journeys'],['show','Showcases'],['text','Text']];
 // motion preferences: second priority, names only
@@ -397,20 +409,17 @@ function renderDefine(){
 
 /* ================= Sources ================= */
 function renderSources(){
-  return `<div class="pn head" style="padding-bottom:22px"><h2>Sources</h2><p class="lead">What Claude films. Nothing renders until you approve the storyboard: a draft first, then HD at 60 fps, 4K after your OK.</p></div>
+  return `<div class="pn head" style="padding-bottom:22px"><h2>Sources</h2><p class="lead">What Claude films. Nothing renders until you approve the storyboard.</p></div>
   <div class="form">
-    <section class="pn fsec">${secHead('link','Screens from <span class="req">*</span>','Figma links or a live site, one of the two.')}
+    <section class="pn fsec">${secHead('link','Screens <span class="req">*</span>','')}
       <div class="body">${seg('data-src',[['figma','Figma links'],['live','Live site']],S.src)}
-      <div style="margin-top:14px">${S.src=='figma'?`<label for="figma">Figma links <small>flows, components, logo. Put screenshots into Figma too.</small></label><textarea id="figma" placeholder="https://www.figma.com/design/…">${esc(S.figma)}</textarea>`
-      :`<label for="live">Site URL <small>recorded with real scroll, hover and clicks</small></label><input type="text" id="live" value="${esc(S.live)}" placeholder="https://">`}</div></div></section>
-    <section class="pn fsec">${secHead('steps','What happens after Start render','')}
-      <div class="body"><ol class="sum"><li>Claude checks your frames and fixes placeholder data, with your OK.</li><li>It reads the design, picks the motion for each story block, and tells you which preferences didn't fit.</li><li>You get the storyboard back with exact frames for each block.</li><li>Draft video in a few minutes, then HD with motion blur. 4K after you approve the HD.</li></ol></div></section>
-    <section class="pn fsec">${secHead('refs','References and your own effects','Optional. Links or files.')}
-      <div class="body"><textarea id="refs" placeholder="https://dribbble.com/shots/…">${esc(S.refs)}</textarea>
-      <div class="drop" id="drop" tabindex="0">Drop screen recordings or images, or click to choose<input type="file" id="file" multiple hidden></div><ul class="files" id="files"></ul>
-      <p class="note">Want a motion that isn't in the library? Add a reference and describe it in the notes. Claude rebuilds it as a new motion, uses it in this video and adds it to your library for next time.</p></div></section>
-    <section class="pn fsec">${secHead('note','Anything else','Optional. Type or dictate.')}
-      <div class="body"><div class="tbox"><textarea id="cm" placeholder="Flow order, screens to skip, brand colour for the stage, the effect you want from the reference…">${esc(S.comments)}</textarea><button class="mic" id="mic" aria-label="Dictate">${MIC}</button></div>
+      <div style="margin-top:14px">${S.src=='figma'?`<textarea id="figma" aria-label="Figma links" placeholder="Paste links to the flows, components and logo. Screenshots go into Figma too. Make sure Claude has the Figma connector, so it can export the frames.">${esc(S.figma)}</textarea>`
+      :`<textarea id="live" aria-label="Site URL" style="min-height:64px" placeholder="https://your-site.com. Claude records the live site in a headless browser: real scroll, hover and clicks. Public pages only.">${esc(S.live)}</textarea>`}</div></div></section>
+    <section class="pn fsec">${secHead('refs','References and effects','Optional. Links or files of motion you like. For an effect not in the library, describe it in the notes: Claude rebuilds it, uses it here and adds it to your library.')}
+      <div class="body"><textarea id="refs" aria-label="Reference links" placeholder="https://dribbble.com/shots/…">${esc(S.refs)}</textarea>
+      <div class="drop" id="drop" tabindex="0">Drop screen recordings or images, or click to choose<input type="file" id="file" multiple hidden></div><ul class="files" id="files"></ul></div></section>
+    <section class="pn fsec full2">${secHead('note','Additional notes','Optional. Type or dictate.')}
+      <div class="body"><div class="tbox"><textarea id="cm" aria-label="Additional notes" placeholder="Flow order, screens to skip, brand colour for the stage, the effect you want from a reference…">${esc(S.comments)}</textarea><button class="mic" id="mic" aria-label="Dictate">${MIC}</button></div>
       <p class="note" id="micNote" hidden></p></div></section>
   </div>
   <div class="next"><button class="btn" data-go="1">Back</button></div>`;}
@@ -455,12 +464,11 @@ document.querySelector('#content .next').addEventListener('click',e=>{const g=e.
 
 /* ================= Content: story blocks + motion preferences ================= */
 function renderLib(){const cnt={};S.blocks.forEach(b=>cnt[b.k]=(cnt[b.k]||0)+1);
-  $('lib').innerHTML=`${secHead('story','Story blocks','Click to add a block, or drag it onto the track. Set how many times it appears and its default length.')}
+  $('lib').innerHTML=`${secHead('story','Story blocks','Click to add a block or drag it onto the track. Set the length on the storyboard.')}
   <div class="sub2" style="padding-top:0;padding-bottom:14px"><span class="cats">${SCAT.map(([k,l])=>`<button data-scat="${k}" class="${S.scat==k?'on':''}">${l}</button>`).join('')}</span></div>
   <div class="blocks">${STORY.filter(x=>S.scat=='all'||x.c==S.scat).map(x=>`<div class="sb${cnt[x.k]?' sel':''}" tabindex="0" role="button" data-add="${x.k}" draggable="true">
     <span class="bi" style="background:${x.col}">${ICON[x.ic]}</span><b>${x.b}</b>
-    <span class="ft"><span class="stp" title="Default length"><button data-dur="${x.k}" data-s="-1" aria-label="Shorter">−</button><span>${durOf(x.k).toFixed(1)} s</span><button data-dur="${x.k}" data-s="1" aria-label="Longer">+</button></span>
-    <span class="stp n" title="Times in the video"><button data-cnt="${x.k}" data-s="-1" aria-label="Remove one">−</button><span>${cnt[x.k]||0}</span><button data-cnt="${x.k}" data-s="1" aria-label="Add one">+</button></span></span></div>`).join('')}</div>`;}
+    <span class="stp n" title="Times in the video"><button data-cnt="${x.k}" data-s="-1" aria-label="Remove one">−</button><span>${cnt[x.k]||0}</span><button data-cnt="${x.k}" data-s="1" aria-label="Add one">+</button></span></div>`).join('')}</div>`;}
 function renderMot(){const r=$('mot').querySelector('.row');if(r)scrollMem.mot=r.scrollLeft;
   $('mot').innerHTML=`${secHead('motion','Motion preferences','Optional. Pick motions you want to see. Claude places them where your design fits after it reads it, adds others from the library where they help, and tells you if a preference had no place.',1)}
   <div class="rowwrap mrow"><div class="row" data-row="mot">${MOTION.map(([k,b,prev])=>`<div class="card${S.prefs.has(k)?' sel':''}" tabindex="0" role="button" aria-pressed="${S.prefs.has(k)}" data-pref="${k}">${media(prev)}<b>${b}</b></div>`).join('')}</div><div class="track"><i></i></div></div>`;}
@@ -522,21 +530,19 @@ lane.addEventListener('pointerup',e=>{if(!G)return;
 
 /* ================= inspector ================= */
 function renderInsp(){const b=S.blocks.find(x=>x.id==S.sel);const el=$('insp');
-  if(!b){el.innerHTML='<p class="empty">Select a block to set its length, transition, on-screen text and a note for Claude.</p>';return;}
-  const x=byK(b.k),i=S.blocks.indexOf(b),isText=x.c=='text';
+  if(!b){el.innerHTML='<p class="empty">Select a block to set its length. Text blocks also take their words here.</p>';return;}
+  const x=byK(b.k),isText=x.c=='text';
   el.innerHTML=`<div class="full irow"><h4><span class="sw" style="background:${x.col}"></span>${esc(label(b))}</h4>
-    <span><label>Length</label><span class="stp"><button data-bd="-1" aria-label="Shorter">−</button><span id="bdur">${b.dur.toFixed(2).replace(/0$/,'')} s</span><button data-bd="1" aria-label="Longer">+</button></span></span>
-    ${i<S.blocks.length-1?`<span><label>Transition to next</label>${seg('data-btr',TRS.map(t=>[t[0],t[2]]),b.tr)}</span>`:''}</div>
-    <div><label for="btext">${isText?'Headline':'On-screen text'} <small>${isText?'':'optional, e.g. a feature name'}</small></label><input type="text" id="btext" value="${esc(b.text)}" placeholder="${isText?'Your headline':'Save hours on every booking'}"></div>
-    ${isText&&b.k=='title'?`<div><label for="bsub">Subline <small>optional</small></label><input type="text" id="bsub" value="${esc(b.sub)}"></div>`:
-     `<div><label for="bnote">What to show <small>optional, for Claude</small></label><input type="text" id="bnote" value="${esc(b.note)}" placeholder="${isText?'Screen to place beside the text':'e.g. checkout flow, frames 12–18'}"></div>`}`;
-  const sync=()=>{S.edited=true;const blk=lane.querySelector(`[data-id="${b.id}"] span`);if(blk&&isText)blk.textContent=b.text;shown=null;frame();gate();};
+    <span><label>Length</label><span class="stp"><button data-bd="-1" aria-label="Shorter">−</button><span id="bdur">${b.dur} s</span><button data-bd="1" aria-label="Longer">+</button></span></span></div>
+    ${isText?`<div><label for="btext">Headline</label><input type="text" id="btext" value="${esc(b.text)}" placeholder="Your headline"></div>
+    <div><label for="bsub">Subline <small>optional</small></label><input type="text" id="bsub" value="${esc(b.sub)}" placeholder="One line about the product"></div>`:''}`;
+  if(!isText)return;
+  const sync=()=>{S.edited=true;const blk=lane.querySelector(`[data-id="${b.id}"] span`);if(blk)blk.textContent=b.text;shown=null;frame();gate();};
   const t=$('btext');t.oninput=()=>{b.text=t.value;sync();};
-  const s2=$('bsub');if(s2)s2.oninput=()=>{b.sub=s2.value;sync();};
-  const n=$('bnote');if(n)n.oninput=()=>{b.note=n.value;S.edited=true;};}
+  const s2=$('bsub');s2.oninput=()=>{b.sub=s2.value;sync();};}
 $('insp').addEventListener('click',e=>{const b=S.blocks.find(x=>x.id==S.sel);if(!b)return;
   const d=e.target.closest('[data-bd]');if(d){b.dur=clamp(Math.round((b.dur+.25*d.dataset.bd)*4)/4,.5,20);b.trim=true;S.edited=true;draw();$('bdur').textContent=b.dur+' s';return;}
-  const t=e.target.closest('[data-btr]');if(t){b.tr=t.dataset.btr;b.trSet=true;S.edited=true;draw();renderInsp();}});
+});
 
 /* ================= monitor ================= */
 const L0=$('L0'),L1=$('L1');let shown=null;
@@ -594,10 +600,10 @@ function missing(){const m=[];if(!S.blocks.length)m.push('story blocks');
   if(S.src=='figma'&&!/figma\.com\//.test(S.figma))m.push('a Figma link');
   if(S.src=='live'&&!/^https?:\/\/[^\s.]+\.[^\s]+/.test(S.live.trim()))m.push('a site URL');
   if(S.blocks.some(b=>byK(b.k).c=='text'&&!b.text.trim()))m.push('text for text blocks');return m;}
-function gate(){const m=missing();$('go').disabled=m.length>0;$('miss').textContent=m.length?'Add '+m.join(' and '):'Ready to render';}
+function gate(){const m=missing();$('go').disabled=m.length>0;$('go').title=m.length?'Add '+m.join(' and '):'';}
 function brief(){return {version:3,
   define:{character:S.character,camera:S.camera,screens:{platform:S.platform,priority:S.platform=='both'?S.priority:S.platform,phoneLook:S.platform=='desktop'?null:S.phone},format:S.format,loop:S.loop},
-  story:S.blocks.map((b,i)=>{const x=byK(b.k);const o={block:b.k,label:label(b),seconds:b.dur,transitionToNext:i<S.blocks.length-1?b.tr:(S.loop?'loop':null)};if(b.text)o.text=b.text;if(b.sub&&b.k=='title')o.subline=b.sub;if(b.note)o.show=b.note;return o;}),
+  story:S.blocks.map((b,i)=>{const x=byK(b.k);const o={block:b.k,label:label(b),seconds:b.dur,transitionToNext:i<S.blocks.length-1?b.tr:(S.loop?'loop':null)};if(b.text)o.text=b.text;if(b.sub&&b.k=='title')o.subline=b.sub;return o;}),
   targetSeconds:S.target,totalSeconds:+total().toFixed(2),
   motionPreferences:[...S.prefs],
   source:S.src=='figma'?{type:'figma',links:S.figma.split(/\s+/).filter(Boolean)}:{type:'live',url:S.live.trim()},
@@ -605,9 +611,13 @@ function brief(){return {version:3,
   output:{format:S.format,draft:'30 fps, no blur',hd:'60 fps, adaptive motion blur',final:'4K after approval',file:'mp4'}};}
 $('go').onclick=async()=>{if(missing().length)return;
   const txt='Make a UI showcase video with this brief:\n```json\n'+JSON.stringify(brief(),null,2)+'\n```';
-  const say=h=>{$('miss').textContent=h;};
+  const say=h=>{const e=$('miss');e.hidden=false;e.textContent=h;};
   if(location.hostname=='localhost'||location.hostname=='127.0.0.1'){try{await fetch('/brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(brief())});say('Sent to Claude. You can close this tab.');return;}catch(e){}}
   try{await navigator.clipboard.writeText(txt);say('Brief copied. Paste it into your chat with Claude.');}catch(e){say('Copy blocked here. Open the builder from Claude Code.');}};
+// info popover: hover on desktop, tap on phones
+{const inf=$('info'),btn=inf.querySelector('button');btn.onclick=e=>{e.stopPropagation();const o=inf.classList.toggle('open');btn.setAttribute('aria-expanded',o);};
+ document.addEventListener('click',e=>{if(!inf.contains(e.target)){inf.classList.remove('open');btn.setAttribute('aria-expanded','false');}});
+ document.addEventListener('keydown',e=>{if(e.key=='Escape')inf.classList.remove('open');});}
 window.__brief=brief;
 renderStep();
 }
