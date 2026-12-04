@@ -412,7 +412,7 @@ function renderDefine(){
   <section class="pn sec">${secHead('character','Product character','Sets the pace and how long each part of the story lasts.',1)}${cardRow('character')}</section>
   <section class="pn sec">${secHead('camera','Camera and transitions','Sets how the camera moves and the default transition between blocks.',1)}${cardRow('camera')}</section>
   <section class="pn sec">${secHead('screens','Screens','Which screens the video shows.',1)}${cardRow('platform',pri)}
-    ${S.platform!='desktop'?`<div class="sub2"><span>Phone look</span>${seg('data-phone',[['device','Device frame'],['floating','Floating screen']],S.phone)}</div>`:''}</section>
+    <div class="sub2"><span>Screen look</span>${seg('data-phone',[['device','Device frame'],['floating','Floating screen']],S.phone)}</div></section>
   <section class="pn sec">${secHead('format','Format','16:9 is the default. Feed and vertical formats get a shorter, text-led template.',1)}${cardRow('format')}</section>
   <div class="next"><button class="btn" data-go="1">Next</button></div>`;}
 
@@ -615,7 +615,7 @@ function missing(){const m=[];if(!S.blocks.length)m.push('story blocks');
   if(S.blocks.some(b=>byK(b.k).c=='text'&&!b.text.trim()))m.push('text for text blocks');return m;}
 function gate(){const m=missing();$('go').disabled=m.length>0;$('go').title=m.length?'Add '+m.join(' and '):'';}
 function brief(){return {version:3,
-  define:{character:S.character,camera:S.camera,screens:{platform:S.platform,priority:S.platform=='both'?S.priority:S.platform,phoneLook:S.platform=='desktop'?null:S.phone},format:S.format,loop:S.loop},
+  define:{character:S.character,camera:S.camera,screens:{platform:S.platform,priority:S.platform=='both'?S.priority:S.platform,look:S.phone},format:S.format,loop:S.loop},
   story:S.blocks.map((b,i)=>{const x=byK(b.k);const o={block:b.k,label:label(b),seconds:b.dur,transitionToNext:i<S.blocks.length-1?b.tr:(S.loop?'loop':null)};if(b.text)o.text=b.text;if(b.sub&&b.k=='title')o.subline=b.sub;return o;}),
   targetSeconds:S.target,totalSeconds:+total().toFixed(2),
   motionPreferences:[...S.prefs],
