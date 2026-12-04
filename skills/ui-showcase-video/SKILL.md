@@ -9,7 +9,31 @@ Turn real product screens (Figma) into a polished motion showreel: logo intro/ou
 
 Core rule: **never redraw or alter the UI**. Animate exported pixels only. Extra states (selected, collapsed, filtered, dark) are created in Figma first, then exported.
 
-**Default camera: smooth.** Unless the user attaches a reference or asks for fast, snappy, whip-style cuts, every zoom and pan is a slow keyframed move: smootherstep easing, zoom interpolated in log space, pushes 1.2–1.8 s, pulls 1.3–1.5 s, then a slow drift (+3–5% zoom) while the UI acts. Never chase targets with springs or snap between elements. Zoom hard on the thing being chosen (a filter, a checkbox, a menu item), keep the crop inside the screen where possible.
+**Default camera: smooth.** Unless the user attaches a reference or asks for fast, snappy, whip-style cuts, every zoom and pan is a slow keyframed move: one continuous PCHIP path, zoom interpolated in log space, moves 1.1–1.65 s, then a hold with a slow drift (+3–8% zoom) while the UI acts. Never chase targets with springs or snap between elements. Zoom hard on the thing being chosen (a filter, a checkbox, a menu item), keep the crop inside the screen where possible.
+
+**Approved zoom preset (Tessera cover v3, signed off by the user: use it as the default).** Zoom depth by what is on screen:
+
+| Shot | Zoom | Hold + drift |
+|---|---|---|
+| Opening / before→after reveal | 1.00 → 1.10 | ~4 s slow push while the slider runs |
+| Hero metric / KPI card | 2.00 → 2.06 | ~0.7 s |
+| Section after a page scroll (cards row) | 1.65 → 1.70 | ~0.7 s |
+| Sheet / drawer being read | 2.35 → 2.45 | ~1 s |
+| Table + the sheet it opens, in one frame | 1.72 → 1.82 | ~2.7 s |
+| Gauge / single chart | 1.90 → 2.20, slow push | ~1.2 s |
+| Page with navigation (list + sidebar) | 1.15 | ~0.5 s |
+| Filter panel | 2.05 → 2.12 | ~1 s |
+| Select-all row + bulk bar + toast, one frame | 1.70 → 1.85 | ~2.7 s |
+| End | pull to 1.10 | — |
+
+The preset's rhythm:
+- **Count:** 7 moves in 26 s, about one every 3.7 s; never more than one per ~2 s.
+- **Speed:** each move takes 1.1–1.65 s, with a peak corner speed of 300–1050 px/s at 1080p. A push that also doubles the zoom may reach ~1300 px/s.
+- **Page scroll:** it runs in the same window as a camera move, so the viewer sees one motion, not two.
+- **Page change:** when the page changes under the camera (results → risk), keep gliding in one long slow push (~3.8 s, ≤700 px/s) instead of stopping and starting again.
+- **Motion blur:** adaptive. Sub-samples = ceil(travel over a 270° shutter / 1 px), at most 11. There is visible soft blur on pans while zoomed in, and none on holds.
+
+Reference implementation: `live-site/composite_flow.py` (CAM table) + `live-site/capture_flow.py`.
 
 **No jitter, ever (hard rule).** Shaky or stepping motion comes from rounding, not from the camera curve. Every layer that sits on the screen (UI frame, slider, chips, cursor, highlights, rounded-corner mask) is drawn into the source frame first; the screen is then placed with ONE resample using a fractional source box, and the backdrop with one more. Never `round()` an overlay position, mask edge or paste offset to output pixels while the camera moves. Precompute antialiased alpha masks once; pad the source with transparent pixels so the box never goes negative. The camera is one continuous path (PCHIP through keyframes, zoom in log space), not stop-and-go segments; add light motion blur (3 sub-samples, 180° shutter). QA: measure frame-to-frame motion with phase correlation; mean |acceleration| should be ≲0.1 px/frame² at 1080p.
 

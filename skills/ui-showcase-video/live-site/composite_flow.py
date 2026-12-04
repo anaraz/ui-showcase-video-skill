@@ -7,9 +7,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 S = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
 OW, OH = round(1920 * S), round(1080 * S)
-meta = json.load(open(f"meta_t{2 if S == 1 else 4}.json")); FPS = meta["fps"]; DSF = meta["dsf"]
-FR_DIR = f"frames_t{DSF}"
-END = 20.6
+DSF_IN = sys.argv[6] if len(sys.argv) > 6 else '2.5'
+meta = json.load(open(f"meta_v3_{DSF_IN}.json")); FPS = meta["fps"]; DSF = meta["dsf"]
+FR_DIR = f"frames_v3_{DSF_IN}"
+END = 26.7
 OFF = 0.5                               # the film starts here (capture time): the slider is already on screen
 N = round((END - OFF) * FPS)
 f0, f1 = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (0, N)
@@ -69,14 +70,16 @@ def build_stage():
 stage = build_stage()
 
 # ---- camera: (t, centre x CSS, centre y CSS, zoom)
-CAM = [(0.0, 720, 470, 1.00), (0.9, 720, 469, 1.012), (4.4, 716, 462, 1.07),   # wide, a slow continuous push through the slider
-       (6.4, 560, 340, 1.36), (7.3, 540, 325, 1.40),                  # one long glide onto the results, still drifting
-       (8.35, 700, 360, 1.12),                                         # back out as the cursor heads for the breadcrumb
-       (9.3, 1200, 640, 2.05), (11.25, 1215, 655, 2.18),   # into the filter drawer: Risk exposure → Severe → Show
-       (12.1, 560, 300, 1.55), (13.2, 600, 290, 1.62),                 # 161 suppliers, select all
-       (14.0, 830, 630, 1.62), (14.85, 840, 645, 1.66),              # bulk bar → Request → Worker Pulse survey
-       (15.7, 720, 450, 1.32), (18.4, 725, 455, 1.40),                 # request modal, three steps
-       (19.6, 720, 470, 1.04), (END, 720, 470, 1.02)]                  # wide: list updated, toast
+CAM = [(0.0, 720, 470, 1.00), (0.5, 720, 470, 1.00), (4.4, 726, 462, 1.10),     # slow push through the before/after slider
+       (5.9, 962, 347, 2.00), (6.6, 962, 350, 2.06),                   # results: survey signals + response rate, close
+       (8.0, 1000, 385, 1.65), (8.7, 1000, 388, 1.70),                 # page scrolls: demographics rows, Age card opens its sheet
+       (9.8, 1180, 235, 2.35), (10.75, 1180, 240, 2.45),               # into the Age sheet; its close button is already in frame
+       (12.2, 1000, 360, 1.72), (14.9, 1010, 365, 1.82),               # findings table + Workload sheet in one frame, slow push
+       (16.1, 760, 260, 1.90), (17.3, 705, 283, 2.20),                 # risk: sub-nav → Human rights, slow push onto the gauge
+       (18.75, 720, 450, 1.15), (19.25, 720, 452, 1.16),                 # wide: All suppliers → Filters
+       (20.6, 1205, 600, 2.05), (21.65, 1210, 610, 2.12),               # filter drawer: Risk exposure → Severe → Show
+       (22.8, 850, 545, 1.70), (25.5, 860, 550, 1.85),                 # select all → all 161 → Request → sent toast, one frame
+       (END, 720, 470, 1.10)]
 from scipy.interpolate import PchipInterpolator
 _ct = np.array([c[0] for c in CAM]); _cv = np.array([[c[1], c[2], math.log(c[3])] for c in CAM])
 _cam = PchipInterpolator(_ct, _cv, axis=0)      # one continuous path: no stop-and-go between keyframes, no overshoot
@@ -94,7 +97,7 @@ def slider(t):
     alpha = 1 - smoother((t - SL_OUT0) / (SL_OUT1 - SL_OUT0))      # present from the first frame, fades after the reveal
     press = smoother((t - SL_GRAB - 0.08) / 0.22) * (1 - smoother((t - SL_REL) / 0.22))
     return p, alpha, press
-before = Image.open('before_2.png').convert('RGB')
+before = Image.open(f'before_{DSF_IN}.png').convert('RGB')
 
 # ---- cursor
 def slider_cursor(t):
@@ -173,12 +176,12 @@ def site_rgba(fr, t):
     sl = slider(t)
     if sl:
         cut = sl[0] / 100 * site.width
-        b = before if before.size == site.size else before.resize(site.size)
+        b = before
         m = Image.new('L', site.size, 0); ImageDraw.Draw(m).rectangle([0, 0, cut, site.height], fill=255)
         site.paste(b, (0, 0), m.resize(site.size) if False else m)
         site = draw_slider(site, 0, 0, DSF, *sl, None)
     elif t < SL_IN:
-        site = (before if before.size == site.size else before.resize(site.size)).copy()
+        site = before.copy()
     if t < 4.6: mx, my = slider_cursor(t); pressed = 1 if SL_GRAB + .05 <= t <= SL_REL else 0
     else: mx, my = meta['mouse'][str(fr)]; pressed = meta['press'][str(fr)]
     cs = DSF * CUR_CSS * (0.9 if pressed else 1.0)
@@ -209,10 +212,17 @@ def render(site, t):
 ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-',
                        '-c:v', 'libx264', '-preset', 'veryfast' if S == 1 else 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', sys.argv[1]], stdin=subprocess.PIPE)
 OFFN = round(OFF * FPS)
+SHUTTER = 0.75                                           # 270° shutter: visible, soft blur on moves, none on holds
+def cam_px(t):
+    cx, cy, z = camera(t); return np.array([cx * F * z, cy * F * z, math.log(z) * 1100])   # ~output px of travel
 for vf in range(f0, f1):
     fr = vf + OFFN; t = fr / FPS                       # capture frame / capture time
     site = site_rgba(fr, t)
-    acc = sum(render(site, t + (k - (SB - 1) / 2) / (SB * FPS) * 0.5) for k in range(SB)) / SB   # 180° shutter
+    span = SHUTTER / FPS
+    travel = float(np.abs(cam_px(t + span / 2) - cam_px(t - span / 2)).max()) * S
+    n = int(min(11, max(1, math.ceil(travel / 1.0))))   # ≤1 output px between sub-samples
+    ts = [t] if n == 1 else [t + (k / (n - 1) - 0.5) * span for k in range(n)]
+    acc = sum(render(site, tt) for tt in ts) / len(ts)
     ff.stdin.write(acc.clip(0, 255).astype(np.uint8).tobytes())
 ff.stdin.close(); ff.wait()
 print('done', sys.argv[1])

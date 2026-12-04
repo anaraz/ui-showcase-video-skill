@@ -71,8 +71,8 @@ Screen recordings judder and drop frames. Render every frame on a paused clock i
 ## 5. Stage and camera (composite)
 - **Stage**: screen = capture scaled to ~90% (16:9) or ~96% of the width (4:5), centred, rounded corners, soft shadow;
   backdrop = brand colour + light vignette.
-- **Camera = keyframed shots**: `(t, centre x CSS, centre y CSS, zoom)`, interpolated with smootherstep, zoom in log space.
-  - Moves are slow: pushes 1.2–1.8 s, pulls 1.3–1.5 s, then a slow drift (zoom +3–5%) while things happen.
+- **Camera = keyframed shots**: `(t, centre x CSS, centre y CSS, zoom)`, one PCHIP path through all keyframes, zoom in log space (see 6a).
+  - Moves are slow: 1.1–1.65 s, then a hold with a slow drift (zoom +3–8%) while things happen. Zoom depths: the approved preset in SKILL.md.
   - Never let the camera chase targets with a spring or snap between items: that reads as "fast drags".
   - For a run of hovers (four photos), frame one region that contains all of them and drift across it.
 - **Framing rules**:
@@ -115,6 +115,20 @@ Screen recordings judder and drop frames. Render every frame on a paused clock i
 - Verify every click lands ≥15 CSS px inside the frame at its time, and run `camcheck.py composite.py END` for move list and
   peak speeds (≤ ~1000 px/s at 1080p; a push that also zooms 2× can reach ~1300).
 - Adaptive motion blur: sub-samples per frame = ceil(camera travel over a 270° shutter / 1 px), 1 on holds, max 11.
+- Approved reference (Tessera cover v3, `composite_flow.py`). camcheck output for that film:
+  ```
+  move  4.40– 6.05  1.65s  peak   853 px/s   push 1.10→2.00 onto the hero metric
+  move  6.67– 7.92  1.25s  peak   292 px/s   pull to 1.65 while the page scrolls (same window)
+  move  8.55–10.05  1.50s  peak   816 px/s   push 1.70→2.35 into the Age sheet
+  move 10.78–12.17  1.38s  peak   681 px/s   pull to 1.72 with the second scroll: findings + Workload sheet
+  move 14.92–18.72  3.80s  peak   662 px/s   one slow push across the page change onto the gauge (2.20)
+  move 19.27–20.82  1.55s  peak  1321 px/s   1.16→2.05 into the filter panel
+  move 21.67–22.78  1.12s  peak  1044 px/s   pull to 1.70: select-all, bulk bar, toast in one frame
+  ```
+  Everything between those moves is a hold. The Age sheet's close button, the Workload sheet's rows and the drawer's
+  Show button were already inside their frames, so the camera did not move for them.
+- Write a new film's CAM table as one line per shot (move-in keyframe + end-of-hold keyframe), with a comment naming
+  what the frame contains, then run camcheck and compare against the numbers above.
 
 ## 6c. Metrics build-in (redesigned screens only)
 - `metrics_in.js`, injected after the clock is paused: `__metricsIn({ when, numbers, bars, barsX, dots, rings, fades })`.
