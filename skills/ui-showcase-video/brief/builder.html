@@ -20,14 +20,21 @@ button{font:inherit;color:inherit}
 /* top bar */
 .bar{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;position:sticky;top:max(8px,env(safe-area-inset-top,0px));z-index:20;background:rgba(21,21,24,.92);backdrop-filter:blur(10px)}
 .bar h1{font-size:15px;font-weight:600;margin:0;white-space:nowrap}
-.steps{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto}
-.steps button{flex:none;font-size:14px;color:var(--mute);background:transparent;border:1px solid transparent;border-radius:9px;padding:7px 12px;white-space:nowrap;cursor:pointer}
-.steps button.on{color:var(--ink);background:var(--panel2);border-color:var(--line)}
+.steps{display:flex;align-items:center;flex:1 1 auto;min-width:0;max-width:560px;gap:0}
+.steps button{flex:none;display:flex;align-items:center;gap:10px;background:none;border:0;padding:6px 4px;cursor:pointer;color:var(--mute);font-size:14px;white-space:nowrap}
+.steps .n{width:26px;height:26px;border-radius:50%;border:1.5px solid #3a3a42;display:grid;place-items:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.steps .n svg{width:13px;height:13px}
+.steps button.on{color:var(--ink);font-weight:600}
+.steps button.on .n{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .steps button.done{color:var(--ink)}
+.steps button.done .n{border-color:var(--ink)}
+.steps button:hover .n{border-color:var(--ink)}
+.steps .ln{flex:1 1 24px;min-width:16px;height:1.5px;margin:0 10px;background:#3a3a42;border-radius:1px}
+.steps .ln.done{background:var(--ink)}
 .miss{font-size:13px;color:var(--mute);white-space:nowrap}
 .go{flex:none;font-weight:600;font-size:14px;padding:9px 16px;border-radius:9px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;min-height:38px}
 .go:disabled{opacity:.35;cursor:not-allowed}
-.info{position:relative;flex:none}
+.info{position:relative;flex:none;margin-left:auto}
 .info>button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;display:grid;place-items:center}
 .info>button svg{width:17px;height:17px}
 .info>button:hover,.info.open>button{color:var(--ink)}
@@ -81,7 +88,8 @@ h3{font-size:18px;line-height:1.2;margin:0;font-weight:600;letter-spacing:-.01em
 .tl{padding:16px 18px 18px;display:grid;gap:12px;align-content:start}
 .tlh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .tlh h3{display:inline}
-.tlh .meta{margin-left:8px}
+.tlh .meta{margin-left:8px;font-variant-numeric:tabular-nums}
+.tlh #fitnow{margin-left:10px}
 .ctrls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tog{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;background:none;border:0;padding:4px 0}
 .tog i{width:30px;height:18px;border-radius:9px;background:#3a3a42;position:relative;transition:background .15s}
@@ -191,14 +199,14 @@ textarea{min-height:64px;resize:vertical}
 .ab .ttl{left:8%;right:8%;top:38%;font:700 clamp(12px,3.4vw,30px)/1.1 Geist,sans-serif;color:#f2f2f5;text-align:center;white-space:normal;letter-spacing:-.02em}
 .ab .tsub{left:12%;right:12%;top:60%;font:500 clamp(8px,1.3vw,13px)/1.3 Geist,sans-serif;color:#a3a3ad;text-align:center;white-space:normal}
 @media(max-width:900px){.bld{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr)}.insp{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px){.bar h1,.miss{display:none}.head{padding:22px 16px 4px}.sh{padding:0 16px}.sd{margin:4px 16px 12px}.row{padding:2px 16px 4px;scroll-padding-inline:16px}.track{margin:12px 16px 0}.blocks{padding:0 16px}.sub2{padding:14px 16px 0}.fsec .body{padding:0 16px}h2{font-size:24px}.card{width:min(72vw,240px)}}
+@media(max-width:700px){.steps .ln{margin:0 6px;min-width:10px}.bar{gap:8px}.steps button:not(.on) .lb{display:none}}
+@media(max-width:480px){.steps .lb{display:none}.steps .ln{flex-basis:12px}.miss{display:none}.head{padding:22px 16px 4px}.sh{padding:0 16px}.sd{margin:4px 16px 12px}.row{padding:2px 16px 4px;scroll-padding-inline:16px}.track{margin:12px 16px 0}.blocks{padding:0 16px}.sub2{padding:14px 16px 0}.fsec .body{padding:0 16px}h2{font-size:24px}.card{width:min(72vw,240px)}}
 @media(prefers-reduced-motion:reduce){.card,.tog i,.tog i::after{transition:none}}
 </style>
 
 <div class="app">
   <div class="pn bar">
-    <h1>Showreel builder</h1>
-    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <nav class="steps" id="steps" aria-label="Progress"></nav>
     <span class="miss" id="miss" hidden></span>
     <span class="info" id="info"><button aria-label="What happens after Start render" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
       <div class="pop" role="dialog" aria-label="After Start render"><h4>After Start render</h4><ol class="sum"><li>Claude checks your frames and fixes placeholder data, with your OK.</li><li>It reads the design, picks the motion for each story block, and tells you which preferences didn't fit.</li><li>You get the storyboard back with exact frames for each block.</li><li>Draft video in a few minutes, then HD with motion blur. 4K after you approve the HD.</li></ol></div></span>
@@ -216,7 +224,7 @@ textarea{min-height:64px;resize:vertical}
         <div class="cur" id="cur"></div>
       </div>
       <div class="pn tl">
-        <div class="tlh"><div><h3>Storyboard</h3><span class="meta" id="meta"></span></div>
+        <div class="tlh"><div><h3>Storyboard</h3><span class="meta" id="meta"></span><button class="lnk" id="fitnow" hidden></button></div>
           <div class="ctrls"><button class="tog" id="loop" aria-pressed="true"><i></i>Loop</button><span id="fit" class="seg"></span><button class="lnk" id="tpl">Reset to template</button></div></div>
         <div class="scroll" id="sc"><div class="tw" id="tw"><div class="ruler" id="ruler"></div><div class="lane" id="lane"></div><div class="ph" id="ph"></div></div></div>
         <div class="insp" id="insp"></div>
@@ -382,7 +390,8 @@ function template(){
   else t.push('happy','secondary','dashboard','dark','mobile');
   if(S.camera=='editorial'&&!social)t.splice(1,0,'title');
   t.push('outro');return t.map(mk);}
-function applyTemplate(){S.blocks=template();S.edited=false;S.sel=null;S.t=0;}
+function scaleTo(v){const T=S.blocks.reduce((a,b)=>a+b.dur,0)||1,k=v/T;S.blocks.forEach(x=>x.dur=Math.max(.5,Math.round(x.dur*k*4)/4));const d=+(v-S.blocks.reduce((a,b)=>a+b.dur,0)).toFixed(2);if(S.blocks.length&&Math.abs(d)>.01){const l=S.blocks[S.blocks.length-1];l.dur=Math.max(.5,+(l.dur+d).toFixed(2));}}
+function applyTemplate(){S.blocks=template();scaleTo(S.target);S.edited=false;S.sel=null;S.t=0;}
 applyTemplate();
 const total=()=>S.blocks.reduce((a,b)=>a+b.dur,0);
 const fmt=(s,f)=>{s=Math.max(0,s);const m=Math.floor(s/60),x=s%60;return m+':'+(f?x.toFixed(1).padStart(4,'0'):String(Math.floor(x)).padStart(2,'0'))};
@@ -427,7 +436,8 @@ function renderSources(){
 /* ================= step switching ================= */
 const scrollMem={};
 function renderStep(){
-  $('steps').innerHTML=STEPS.map((s,i)=>`<button data-go="${i}" class="${i==S.step?'on':i<S.step?'done':''}">${i+1}. ${s}</button>`).join('');
+  const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  $('steps').innerHTML=STEPS.map((s,i)=>(i?`<span class="ln${i<=S.step?' done':''}"></span>`:'')+`<button data-go="${i}" class="${i==S.step?'on':i<S.step?'done':''}" ${i==S.step?'aria-current="step"':''}><span class="n">${i<S.step?CHK:i+1}</span><span class="lb">${s}</span></button>`).join('');
   document.querySelectorAll('.row[data-row]').forEach(r=>scrollMem[r.dataset.row]=r.scrollLeft);
   const content=S.step==1;$('content').hidden=!content;$('step').hidden=content;
   if(content){renderLib();renderMot();draw();renderInsp();}
@@ -499,13 +509,16 @@ function draw(){
     (S.loop?`<span class="loopm" title="Ends on the first frame" style="left:${T*pps+6}px">${ICON.loop}</span>`:'')
     :`<div class="drop-empty">Drop story blocks here</div>`;
   const over=T-S.target;
-  $('meta').textContent=`${T.toFixed(1)} s · ${S.blocks.length} blocks${Math.abs(over)>.05?` · ${over>0?over.toFixed(1)+' s over':(-over).toFixed(1)+' s left'}`:''}${S.edited?'':' · template'}`;
+  $('meta').textContent=`${T.toFixed(1)} s`;
+  const fn=$('fitnow');fn.hidden=Math.abs(over)<=.05;fn.textContent=`Fit to ${S.target} s`;
   $('fit').innerHTML=[15,30,45,60].map(v=>`<button data-fit="${v}" class="${S.target==v?'on':''}">${v} s</button>`).join('');
   $('td').textContent=fmt(T);$('tpl').hidden=!S.edited;$('loop').setAttribute('aria-pressed',S.loop);
   const sc=$('scrn');sc.style.aspectRatio=ASP[S.format];sc.style.maxWidth=S.format=='16:9'?'100%':S.format=='4:5'?'280px':'200px';
   shown=null;frame();gate();
 }
-$('fit').onclick=e=>{const b=e.target.closest('[data-fit]');if(!b)return;const v=+b.dataset.fit;const k=v/(total()||1);S.target=v;S.blocks.forEach(x=>x.dur=Math.max(.5,Math.round(x.dur*k*4)/4));S.edited=true;draw();renderInsp();};
+function fitTo(v){S.target=v;scaleTo(v);S.edited=true;draw();renderInsp();}
+$('fitnow').onclick=()=>fitTo(S.target);
+$('fit').onclick=e=>{const b=e.target.closest('[data-fit]');if(!b)return;const v=+b.dataset.fit;fitTo(v);return;const k=v/(total()||1);S.target=v;S.blocks.forEach(x=>x.dur=Math.max(.5,Math.round(x.dur*k*4)/4));S.edited=true;draw();renderInsp();};
 $('loop').onclick=()=>{S.loop=!S.loop;draw();};
 $('tpl').onclick=()=>{applyTemplate();renderLib();draw();renderInsp();};
 const lane=$('lane');
