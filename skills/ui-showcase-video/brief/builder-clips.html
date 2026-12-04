@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>Showreel Builder Abstract</title>
+<title>Showreel Builder Clips</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -38,7 +38,7 @@ h2{font-size:22px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px;font-weig
 .card.sel{border-color:rgba(236,236,240,.28);background:var(--panel2)}
 .media{display:block;position:relative;aspect-ratio:16/10;border-radius:8px;overflow:hidden;background:#000;margin-bottom:10px}
 .media img,.media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.media video{opacity:0;transition:opacity .2s}
+.media video{opacity:1}
 .card.play .media video{opacity:1}
 .card b{display:block;font-size:15px;font-weight:600}
 .card .d{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px;min-height:2.8em}
@@ -173,7 +173,7 @@ pre{background:var(--panel2);border-radius:10px;padding:12px;font-size:12px;over
 
 <script>
 {
-const MODE='abstract'; // 'clips' = real renders, 'abstract' = shapes and lorem ipsum
+const MODE='clips'; // 'abstract' = shapes and lorem ipsum (main), 'clips' = real renders (builder-clips.html)
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -284,7 +284,7 @@ const total=()=>S.blocks.reduce((a,b)=>a+b.dur,0);
 const fmt=(s,f)=>{s=Math.max(0,s);const m=Math.floor(s/60),x=s%60;return m+':'+(f?x.toFixed(1).padStart(4,'0'):String(Math.floor(x)).padStart(2,'0'))};
 
 /* ================= step area ================= */
-function media(prev,clip){return `<span class="media">${MODE=='clips'&&clip?`<img src="clips/${clip}.jpg" alt=""><video muted loop playsinline preload="none" data-src="clips/${clip}.webm"></video>`:`<span class="ab" data-ab="${prev}"></span>`}</span>`;}
+function media(prev,clip){return `<span class="media">${MODE=='clips'&&clip?`<img src="clips/${clip}.jpg" alt=""><video muted loop playsinline autoplay src="clips/${clip}.webm"></video>`:`<span class="ab" data-ab="${prev}"></span>`}</span>`;}
 function optRow(key,cls){return `<div class="row">${OPT[key].map(([v,b,d,prev])=>`<div class="card${cls?' '+cls:''}${S[key]==v?' sel':''}" tabindex="0" role="button" aria-pressed="${S[key]==v}" data-set="${key}" data-v="${v}">${media(prev,null)}<b>${b}</b><span class="d">${d}</span></div>`).join('')}</div>`;}
 function renderStep(){
   $('steps').innerHTML=STEPS.map((s,i)=>`<button data-go="${i}" class="${i==S.step?'on':i<S.step?'done':''}">${i+1}. ${s}</button>`).join('');
@@ -296,7 +296,7 @@ function renderStep(){
     ${sec('Screens','Desktop window, phones or both.','platform','sm')}${S.platform!='desktop'?sec('Phone look','How phone screens are framed.','mobileFrame','sm'):''}
     <div class="sec"><h3>Where it goes</h3><p class="sub">Tunes pacing for a page that autoplays or a feed people scroll past.</p><div style="padding:0 16px"><div class="seg">${[['website','Website'],['social','Social media']].map(([v,l])=>`<button data-pur="${v}" class="${S.purpose==v?'on':''}">${l}</button>`).join('')}</div></div></div></div>`;}
   if(S.step==1){const cnt={};S.blocks.forEach(b=>cnt[b.k]=(cnt[b.k]||0)+1);
-    h=`<div class="sth"><div><h2>Motion library</h2><p class="sub">Hover to play. Click a card to add it, use the counter for more than one, set its default length. Or drag a card onto the track.</p></div><div class="cats">${CATS.map(([k,l])=>`<button data-cat="${k}" class="${S.cat==k?'on':''}">${l}</button>`).join('')}</div></div>
+    h=`<div class="sth"><div><h2>Motion library</h2><p class="sub">Click a card to add it, use the counter for more than one, set its default length. Or drag a card onto the track.</p></div><div class="cats">${CATS.map(([k,l])=>`<button data-cat="${k}" class="${S.cat==k?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="row">${LIB.filter(x=>S.cat=='all'||x.c==S.cat).map(x=>`<div class="card${cnt[x.k]?' sel':''}" tabindex="0" role="button" data-add="${x.k}" draggable="true">${media(x.k,x.clip)}<b>${x.b}</b><span class="d">${x.d}</span>
       <span class="foot"><span class="stp" title="Default length"><button data-dur="${x.k}" data-s="-1" aria-label="Shorter">−</button><span>${S.def[x.k].toFixed(1)} s</span><button data-dur="${x.k}" data-s="1" aria-label="Longer">+</button></span>
       <span class="stp n" title="Times in the video"><button data-cnt="${x.k}" data-s="-1" aria-label="Remove one">−</button><span>${cnt[x.k]||0}</span><button data-cnt="${x.k}" data-s="1" aria-label="Add one">+</button></span></span></div>`).join('')}</div>`;}
@@ -374,9 +374,9 @@ function addBlock(k,at){const b=mk(k);let i=at;if(i==null){const o=S.blocks.map(
 // hover previews in cards
 let hovCard=null;
 stepEl.addEventListener('mouseover',e=>{const c=e.target.closest('.card');if(c==hovCard)return;stopCard();hovCard=c;if(!c)return;
-  const v=c.querySelector('video');if(v){if(!v.src)v.src=v.dataset.src;v.currentTime=0;v.play().then(()=>c.classList.add('play')).catch(()=>{});}});
+  });
 stepEl.addEventListener('mouseleave',()=>{stopCard();hovCard=null;});
-function stopCard(){if(!hovCard)return;hovCard.classList.remove('play');const v=hovCard.querySelector('video');if(v)v.pause();const a=hovCard.querySelector('[data-ab]');if(a)abIdle(a);}
+function stopCard(){if(!hovCard)return;}
 stepEl.addEventListener('dragstart',e=>{const c=e.target.closest('[data-add]');if(c)e.dataTransfer.setData('text/plain',c.dataset.add);});
 
 /* ================= timeline ================= */
@@ -443,9 +443,10 @@ function frame(){
   }
 }
 let last=null,cardT=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loop(now){
   if(S.playing){if(last!=null){S.t+=(now-last)/1000;if(S.t>=total())S.t=0;}last=now;frame();}else last=null;
-  if(hovCard){const a=hovCard.querySelector('[data-ab]');if(a){cardT+=1/60;abUpd(a,(cardT%3)/3);}}else cardT=0;
+  if(!reduce){cardT=now/1000;stepEl.querySelectorAll('[data-ab]').forEach((a,i)=>abUpd(a,(cardT/3.2+i*.17)%1));}
   requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 function toggle(){S.playing=!S.playing;$('pb').textContent=S.playing?'❚❚':'▶';$('pb').setAttribute('aria-label',S.playing?'Pause':'Play');if(S.playing&&!vid.hidden)vid.play().catch(()=>{});else vid.pause();}
