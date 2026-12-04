@@ -106,7 +106,7 @@ Screen recordings judder and drop frames. Render every frame on a paused clock i
 - Motion blur: average 3 renders at t ± 1/4 frame (180° shutter). Cost ×3 (~0.45 s/frame at 1080p on 2 cores).
 - Measure before sending: phase-correlation shift between consecutive frames (480×270 grey, Hann window); report
   mean and p95 of |Δshift|. Target mean ≲0.1, p95 ≲0.3 px/frame² (1080p). The stop-go + rounded version measured 0.30 / 1.73.
-- First frame = composed shot (no chrome fading in at 0.0 s): start the film later in the timeline (`OFF`).
+- Opening is a per-film choice: an intro from an empty stage is fine. `OFF` in the composite trims the timeline start if a film should open on an already-composed shot.
 
 ## 6e. Camera direction
 - Write the shot list first: for every click/metric, which framing contains it. Merge framings that can share one frame.
