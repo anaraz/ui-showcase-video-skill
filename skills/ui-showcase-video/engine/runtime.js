@@ -38,7 +38,7 @@ SR.setup=o=>{Object.assign(C,o||{});SR.DEF=C.def;return C;};
 SR.DEF=C.def;
 
 /* ---------- camera ---------- */
-SR.cam=(el,c)=>{const [cx,cy,s]=c;el.style.transform=`translate(${C.stageW/2}px,${C.stageH/2}px) scale(${s}) translate(${-cx}px,${-cy}px)`;};
+SR.cam=(el,c)=>{const [cx,cy,s]=c;el._cam=c;el.style.transform=`translate(${C.stageW/2}px,${C.stageH/2}px) scale(${s}) translate(${-cx}px,${-cy}px)`;};
 SR.cam3=(el,c)=>{const [cx,cy,s,rx,rz]=c;el.style.transform=`translate(${C.stageW/2}px,${C.stageH/2}px) perspective(2400px) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${s}) translate(${-cx}px,${-cy}px)`;};
 
 /* ---------- dom ---------- */
@@ -73,7 +73,7 @@ SR.addPress=(s,t0,r)=>{const [x,y,w,h,rad]=r;const e=el(s.over,'press',{left:x+'
 /* o: {imgs:[[t,'src'],...], cam:[keys], cur:[keys], upd:t=>{}} */
 SR.runScene=(s,t,o)=>{
   let src=o.imgs[0][1];for(const [ti,sv] of o.imgs)if(t>=ti)src=sv;setImg(s.base,src);
-  SR.cam(s.c,K(t,o.cam));
+  SR.cam(s.c,typeof o.cam=='function'?o.cam(t):K(t,o.cam)); // o.cam: keyframes for K, or a SR.path()
   if(o.cur){const show=t>=o.cur[0][0]-0.05;vis(s.cur,show);
     if(show){const p=K(t,o.cur);let sc=1;for(const [t0] of s.pr)sc-=0.12*SR.pressV(t,t0);
       s.cur.style.left=p[0]+'px';s.cur.style.top=p[1]+'px';s.cur.style.transform=`scale(${sc})`;}}
@@ -121,6 +121,71 @@ SR.logoUpd=(t,z)=>{const {L,g}=SR._logo;const S=z.scale||10;let s=1,o=1,show=tru
   else if(t<z.outStart){show=false;}
   else{const p=P(t,z.outStart,z.outEnd);s=S-(S-1)*E.oc(p);o=P(t,z.outFade[0],z.outFade[1]);}
   vis(L,show&&o>0.001);g.style.transform=`scale(${s})`;g.style.opacity=o;};
+
+/* ---------- smooth camera (default) ----------
+   One continuous path through keyframes: monotone cubic (PCHIP) on x and y, zoom in log space, so there is no
+   stop-and-go between keys and no overshoot. Zoom z is relative to the "fit" view (whole screen on the stage);
+   scale = cfg.fit * z. Approved preset (Tessera cover v3): moves 1.1–1.65 s, at most one per ~2 s, then a hold
+   with a slow drift (+3–8% zoom); peak corner speed 300–1050 px/s at 1080p. */
+C.fit=0.86;
+SR.ZOOM={ // [arrive, end of hold], hold seconds
+  open:[1.00,1.10,4.0], kpi:[2.00,2.06,.7], section:[1.65,1.70,.7], sheet:[2.35,2.45,1.0], tableSheet:[1.72,1.82,2.7],
+  gauge:[1.90,2.20,1.2], nav:[1.15,1.16,.5], filter:[2.05,2.12,1.0], bulk:[1.70,1.85,2.7], end:[1.10,1.10,0]};
+function pchip(xs,ys){ // Fritsch–Carlson monotone cubic Hermite
+  const n=xs.length,h=[],d=[],m=new Array(n);
+  for(let i=0;i<n-1;i++){h[i]=xs[i+1]-xs[i];d[i]=(ys[i+1]-ys[i])/h[i];}
+  if(n==2){m[0]=m[1]=d[0];}
+  else{for(let i=1;i<n-1;i++){if(d[i-1]*d[i]<=0)m[i]=0;else{const w1=2*h[i]+h[i-1],w2=h[i]+2*h[i-1];m[i]=(w1+w2)/(w1/d[i-1]+w2/d[i]);}}
+    const end=(h0,h1,d0,d1)=>{let v=((2*h0+h1)*d0-h0*d1)/(h0+h1);if(Math.sign(v)!=Math.sign(d0))v=0;else if(Math.sign(d0)!=Math.sign(d1)&&Math.abs(v)>Math.abs(3*d0))v=3*d0;return v;};
+    m[0]=end(h[0],h[1],d[0],d[1]);m[n-1]=end(h[n-2],h[n-3],d[n-2],d[n-3]);}
+  return t=>{if(t<=xs[0])return ys[0];if(t>=xs[n-1])return ys[n-1];let i=0;while(t>xs[i+1])i++;
+    const s=(t-xs[i])/h[i],s2=s*s,s3=s2*s;return (2*s3-3*s2+1)*ys[i]+(s3-2*s2+s)*h[i]*m[i]+(-2*s3+3*s2)*ys[i+1]+(s3-s2)*h[i]*m[i+1];};}
+/* keys: [[t,cx,cy,z],...] in plane px. opts.clamp=[x0,y0,x1,y1] keeps the view inside that plane box when zoomed in */
+SR.path=(keys,opts)=>{opts=opts||{};const ts=keys.map(k=>k[0]);const fx=pchip(ts,keys.map(k=>k[1])),fy=pchip(ts,keys.map(k=>k[2])),fz=pchip(ts,keys.map(k=>Math.log(k[3])));
+  const f=t=>{let cx=fx(t),cy=fy(t);const s=C.fit*Math.exp(fz(t));
+    if(opts.clamp){const [x0,y0,x1,y1]=opts.clamp,hw=C.stageW/2/s,hh=C.stageH/2/s;
+      cx=(x1-x0)>2*hw?clamp(cx,x0+hw,x1-hw):(x0+x1)/2;cy=(y1-y0)>2*hh?clamp(cy,y0+hh,y1-hh):(y0+y1)/2;}
+    return [cx,cy,s];};
+  f.keys=keys;return f;};
+/* shots → keys. Each shot arrives at t on (x,y) with the preset zoom, then drifts to the hold zoom.
+   shots: [{t,x,y,z:'kpi'|number, hold, z1, dx, dy}] ; a numeric z needs z1 or gets +4% drift */
+SR.shots=list=>{const keys=[];for(const s of list){const pr=typeof s.z=='string'?SR.ZOOM[s.z]:[s.z,s.z1??s.z*1.04,s.hold??.8];
+  keys.push([s.t,s.x,s.y,pr[0]]);const hold=s.hold??pr[2];if(hold>0)keys.push([s.t+hold,s.x+(s.dx||0),s.y+(s.dy||0),s.z1??pr[1]]);}return keys;};
+
+/* ---------- motion measuring (adaptive blur, camera QA) ----------
+   __motion(t,dt): peak output-pixel travel of any visible screen's corners between t and t+dt (1080p px).
+   Cuts and fades are not motion. Used by scripts/render.js (sub = auto) and SR.camcheck. */
+function snap(){const o={};for(const k of ORDER){const s=SC[k];if(!s.L.classList.contains('on'))continue;
+  const m=/translateX\(([-\d.e]+)px\)/.exec(s.L.style.transform||'');const tx=m?+m[1]:0;
+  if(s.c._cam&&!/rotate/.test(s.c.style.transform))o[k]={c:s.c._cam.slice(),tx};
+  else{const ref=s.c.firstElementChild;if(!ref)continue;const r=ref.getBoundingClientRect();o[k]={r:[r.left,r.top,r.right,r.bottom]};}}return o;}
+/* what the eye sees: how far the content under each frame corner moves (same measure as live-site/camcheck.py) */
+function travel(a,b){if(a.c&&b.c){const [cx,cy,s]=a.c,[cx2,cy2,s2]=b.c;let m=0;
+    for(const qx of [0,C.stageW])for(const qy of [0,C.stageH]){const px=cx+(qx-C.stageW/2)/s,py=cy+(qy-C.stageH/2)/s;
+      const x2=C.stageW/2+s2*(px-cx2)+b.tx-a.tx,y2=C.stageH/2+s2*(py-cy2);m=Math.max(m,Math.abs(x2-qx),Math.abs(y2-qy));}return m;}
+  if(a.r&&b.r){let m=0;for(let i=0;i<4;i++)m=Math.max(m,Math.abs(a.r[i]-b.r[i]));return m;}return 0;}
+window.__motion=(t,dt)=>{window.render(t);const a=snap();window.render(t+dt);const b=snap();window.render(t);let m=0;
+  for(const k in a)if(b[k])m=Math.max(m,travel(a[k],b[k]));return m*(1080/C.stageH);};
+/* list of camera moves with duration and peak corner speed; flags moves that break the preset */
+SR.camcheck=(t0,t1,fps)=>{fps=fps||60;const sp=[];for(let t=t0;t<t1;t+=1/fps)sp.push([t,window.__motion(t,1/fps)*fps]);
+  const mv=[];let st=null,pk=0;for(const [t,v] of sp){if(v>60){if(st==null){st=t;pk=0;}pk=Math.max(pk,v);}else if(st!=null){mv.push({start:+st.toFixed(2),end:+t.toFixed(2),dur:+(t-st).toFixed(2),peak:Math.round(pk)});st=null;}}
+  const zoomAt=t=>{window.render(t);let z=0;for(const k of ORDER){const s=SC[k];if(s.L.classList.contains('on')&&s.c._cam)z=Math.max(z,s.c._cam[2]);}return z;};
+  mv.forEach((m,i)=>{const w=[];const z0=zoomAt(m.start),z1=zoomAt(m.end),zr=Math.max(z0,z1)/Math.max(1e-6,Math.min(z0,z1));m.zoom=+zr.toFixed(2);
+    if(m.peak>(zr>=1.8?1350:1050))w.push('fast');if(m.dur<1.0)w.push('short');if(i&&m.start-mv[i-1].start<2)w.push('<2 s after previous');m.warn=w.join(', ');});
+  window.render(t0);return mv;};
+
+/* ---------- metrics build-in ----------
+   Numbers count up from 0 with a fade-up, keeping the target's format (prefix, thousands, decimals, suffix).
+   Cover the printed number with a patch of the card colour, then draw the text in the product font. */
+/* r: patch over the printed number; tr: text box (defaults to r). Right-aligned numbers: style {justifyContent:'flex-end'} */
+SR.countBuild=(s,r,bg,style,tr)=>{const cov=box(s.over,r,bg);tr=tr||r;const tx=el(s.over,'box',Object.assign({left:tr[0]+'px',top:tr[1]+'px',width:tr[2]+'px',height:tr[3]+'px',display:'flex',alignItems:'center',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums'},style||{}));return {cov,tx};};
+SR.fmtLike=(target,v)=>{const m=String(target).match(/^([^\d-]*)(-?[\d,]*\.?\d*)(.*)$/);if(!m)return String(target);const [,pre,num,suf]=m;
+  const dec=(num.split('.')[1]||'').length,th=num.includes(',');let s=Math.abs(v).toFixed(dec);if(th){const [a,b]=s.split('.');s=a.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(b?'.'+b:'');}return pre+(v<0?'-':'')+s+suf;};
+SR.countUpd=(N,t,t0,t1,target,active)=>{const on=active!==false;vis(N.cov,on);vis(N.tx,on);if(!on)return;const p=P(t,t0,t1);
+  const num=parseFloat(String(target).replace(/[^\d.-]/g,''))||0;N.tx.textContent=SR.fmtLike(target,num*E.oc(p));
+  const f=E.oc(P(t,t0,t0+.35));N.tx.style.opacity=f;N.tx.style.transform=`translateY(${8*(1-f)}px)`;};
+/* progress fills, segmented bars and line/area charts wipe in left → right */
+SR.wipeUpd=(e,t,t0,t1,active)=>{vis(e,active!==false);e.style.clipPath=`inset(0 ${100*(1-E.io(P(t,t0,t1)))}% 0 0)`;};
 
 /* ---------- assets ---------- */
 /* decode every export up front so the first frame of a scene is never blank */

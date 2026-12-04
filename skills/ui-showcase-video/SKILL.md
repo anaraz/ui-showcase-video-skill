@@ -9,6 +9,40 @@ Turn real product screens (Figma) into a polished motion showreel: logo intro/ou
 
 Core rule: **never redraw or alter the UI**. Animate exported pixels only. Extra states (selected, collapsed, filtered, dark) are created in Figma first, then exported.
 
+**Default camera: smooth.** Unless the user attaches a reference or asks for fast, snappy, whip-style cuts, every zoom and pan is a slow keyframed move: one continuous PCHIP path, zoom interpolated in log space, moves 1.1–1.65 s, then a hold with a slow drift (+3–8% zoom) while the UI acts. Never chase targets with springs or snap between elements. Zoom hard on the thing being chosen (a filter, a checkbox, a menu item), keep the crop inside the screen where possible.
+
+**Approved zoom preset (Tessera cover v3, signed off by the user: use it as the default).** Zoom depth by what is on screen:
+
+| Shot | Zoom | Hold + drift |
+|---|---|---|
+| Opening / before→after reveal | 1.00 → 1.10 | ~4 s slow push while the slider runs |
+| Hero metric / KPI card | 2.00 → 2.06 | ~0.7 s |
+| Section after a page scroll (cards row) | 1.65 → 1.70 | ~0.7 s |
+| Sheet / drawer being read | 2.35 → 2.45 | ~1 s |
+| Table + the sheet it opens, in one frame | 1.72 → 1.82 | ~2.7 s |
+| Gauge / single chart | 1.90 → 2.20, slow push | ~1.2 s |
+| Page with navigation (list + sidebar) | 1.15 | ~0.5 s |
+| Filter panel | 2.05 → 2.12 | ~1 s |
+| Select-all row + bulk bar + toast, one frame | 1.70 → 1.85 | ~2.7 s |
+| End | pull to 1.10 | — |
+
+The preset's rhythm:
+- **Count:** 7 moves in 26 s, about one every 3.7 s; never more than one per ~2 s.
+- **Speed:** each move takes 1.1–1.65 s, with a peak corner speed of 300–1050 px/s at 1080p. A push that also doubles the zoom may reach ~1300 px/s.
+- **Page scroll:** it runs in the same window as a camera move, so the viewer sees one motion, not two.
+- **Page change:** when the page changes under the camera (results → risk), keep gliding in one long slow push (~3.8 s, ≤700 px/s) instead of stopping and starting again.
+- **Motion blur:** adaptive. Sub-samples = ceil(travel over a 270° shutter / 1 px), at most 11. There is visible soft blur on pans while zoomed in, and none on holds.
+
+Reference implementation: `live-site/composite_flow.py` (CAM table) + `live-site/capture_flow.py`.
+
+**No jitter, ever (hard rule).** Shaky or stepping motion comes from rounding, not from the camera curve. Every layer that sits on the screen (UI frame, slider, chips, cursor, highlights, rounded-corner mask) is drawn into the source frame first; the screen is then placed with ONE resample using a fractional source box, and the backdrop with one more. Never `round()` an overlay position, mask edge or paste offset to output pixels while the camera moves. Precompute antialiased alpha masks once; pad the source with transparent pixels so the box never goes negative. The camera is one continuous path (PCHIP through keyframes, zoom in log space), not stop-and-go segments; add light motion blur (3 sub-samples, 180° shutter). QA: measure frame-to-frame motion with phase correlation; mean |acceleration| should be ≲0.1 px/frame² at 1080p.
+
+**Camera direction (hard rules).** The camera chooses one focus and stays on it. If the next point of interest (the next click, the next metric) is already inside the current frame, the camera does not move — no "re-centring" nudges. It moves only when the next focus is outside the frame (e.g. the opposite side of the screen). One deliberate move at a time, at most about one move per 2 s, each 1–1.6 s, followed by a hold with a slow drift (+3–8% zoom). Zoom deep on what is being read or chosen (drawers, sheets, filters, a gauge: 2–2.5×). Prefer one framing that contains a whole interaction (a table and the sheet it opens; a select-all row and the bulk bar) over several small reframes. Pans while zoomed in get motion blur scaled to the camera speed (adaptive sub-samples, 270° shutter), none on holds. Check with `live-site/camcheck.py`: list of moves, duration and peak corner speed; aim ≤ ~1000 px/s at 1080p.
+
+**Metrics build in on the new UI.** When a redesigned screen is revealed (before/after slider, cut, or first appearance), its data animates in: numbers count up from 0 with fade-up (keep format: decimals, thousands, %), bars grow from the baseline in sequence, progress fills grow left→right, rings/donuts sweep segment by segment, dot/waffle grids fill in reading order. Time each element to the moment it is revealed (e.g. when the divider passes its centre). The legacy/before screen never animates. Charts animate too, not only numbers: segmented bars and line/area charts wipe in, chips and points pop in, gauge arcs sweep. Elements below the fold, in drawers/sheets that open later, or on pages navigated to later build in the first frame they become visible. Implementation: `live-site/metrics_in.js` (WAAPI + rAF, deterministic under the paused clock).
+
+**Source is a live website, not Figma?** Follow `live-site/LIVE-SITE.md` instead of sections 3–5: deterministic frame-by-frame capture of the real site, scripted scroll/hover/click story, calm stage with slow keyframed camera close-ups, elements running out of the screen, 16:9 or 4:5 (feed) up to 4K. Sections 6–8 still apply.
+
 Requirements: Figma MCP connector, Python (Pillow, numpy, scipy), Node + Playwright with Chromium, ffmpeg.
 
 ## 1. Kickoff — ask before building
@@ -58,18 +92,23 @@ One `index.html` at 1920×1080 built on the engine — do not rewrite helpers. C
 <script src="runtime.js"></script>
 <script>
 SR.install();                                   // helpers become globals
-SR.setup({W:1440,H:900,def:[720,450,1.1],base:'assets/',ext:'.webp'});
+SR.setup({W:1440,H:900,fit:0.86,base:'assets/',ext:'.webp'});
 const s=sscene('flow','home');                  // screen + overlay + cursor
 addPress(s,3.35,[8,118,136,28,8]);              // darkening inside the button shape
-window.render=t=>{ only('flow'); runScene(s,t,{imgs:[[0,'home'],[3.5,'next']],cam:[[0,DEF],[3,[900,300,1.4]]],cur:[[0.2,[700,600]],[3.2,[69,131],oc]]}); };
+const CAM=path([[0,720,450,1.0],[0.5,720,450,1.0],     // smooth default camera: PCHIP, log zoom
+  ...shots([{t:2.0,x:1150,y:205,z:'kpi'},{t:4.4,x:1060,y:400,z:'section'}]),[6.5,720,450,1.1]]);
+window.render=t=>{ only('flow'); runScene(s,t,{imgs:[[0,'home'],[3.5,'next']],cam:CAM,cur:[[0.2,[700,600]],[3.2,[69,131],oc]]}); };
 </script>
 ```
 
-Screens are 2x exports shown at 1x on a W×H plane (1440×900 for desktop). Everything is driven by `window.render(t)` — no CSS transitions or timers — so any frame renders exactly. Full working example: `examples/inteletravel/index.html` (52.5 s).
+Screens are 2x exports shown at 1x on a W×H plane (1440×900 for desktop). Everything is driven by `window.render(t)` — no CSS transitions or timers — so any frame renders exactly. Examples: `examples/smooth-camera/index.html` (14 s, the default smooth style: preset zooms, metrics build-in, adaptive blur) and `examples/inteletravel/index.html` (52.5 s, dynamic style with whips; use it only when the user asks for fast cuts).
 
 Engine API (`SR.*`, globals after `install()`):
 - Time: `P(t,a,b)`, `K(t,keys)` keyframes `[[t0,[v..]],[t1,[v..],ease]]`; easings `io` (camera), `ioq` (whips, sweeps), `oc` (cursor, reveals), `oq` (drawers), `ox`, `ic` (logo zoom in), `ob` (pops), `lin`.
-- Camera: `cam(el,[cx,cy,s])`, `cam3(el,[cx,cy,s,rotX,rotZ])` for tilted collages.
+- Camera (default, smooth): `path(keys,{clamp})` → one continuous PCHIP path through `[t,cx,cy,z]` keys, zoom in log space, `scale = cfg.fit*z` (z = 1 shows the whole screen on the stage). `shots([{t,x,y,z:'kpi'|'section'|'sheet'|'tableSheet'|'gauge'|'nav'|'filter'|'bulk'|'open'|'end'}])` turns preset shots into arrive + hold-with-drift keys (`ZOOM` holds the preset table). `clamp:[x0,y0,x1,y1]` keeps the crop inside the stage. Pass the path as `runScene(...,{cam:CAM})`.
+- Camera (manual): `cam(el,[cx,cy,s])`, `K()` keyframes; `cam3(el,[cx,cy,s,rotX,rotZ])` for tilted collages.
+- Metrics build-in: `countBuild(s,cover,bg,style,textBox)` + `countUpd(n,t,t0,t1,'$36,370',active)` (counts from 0 with fade-up, keeps prefix, thousands, decimals, %), `barsBuild/barsUpd`, `ringBuild/ringUpd`, `wipeUpd` (progress fills, segmented bars, line/area charts left → right), `popUpd` (chips, points). Start each at the moment the element first becomes visible.
+- QA: `SR.camcheck(t0,t1)` in the page lists every camera move with duration, zoom ratio and peak frame-corner speed (same measure as `live-site/camcheck.py`) and flags moves that are too fast (>1050 px/s, >1350 when the zoom doubles), shorter than 1 s, or closer than 2 s to the previous one.
 - DOM: `scr`, `crop(parent,src,[x,y,w,h])` (cut from any export at the same plane position), `box`, `vis`, `el`, `url`.
 - Scenes: `scene(id)`, `sscene(id,first)`, `addPress`, `runScene(s,t,{imgs,cam,cur,upd})`, `only(...ids)`, `whip(a,b,t,t0)`.
 - Recipes: `rowsBuild/rowsUpd`, `popUpd`, `badgeUpd`, `drawer/drawerUpd`, `typeUpd`, `sweep`, `barsBuild/barsUpd`, `ringBuild/ringUpd`, `logo/logoUpd`, `preload`.
@@ -78,7 +117,7 @@ Engine API (`SR.*`, globals after `install()`):
 Patterns that worked:
 - **Intro collage**: frames/components on a tilted plane (rotX ~44°, rotZ ~-24°, scale .34) easing to flat full screen; floating components fly outward.
 - **Whip transition**: outgoing `translateX(-1920*ioq(p))`, incoming `1920-1920*ioq(p)`, ~0.55 s (0.45 s felt too fast).
-- **Camera**: push into the area of interest (scale 1.5–2), short linear drift while holding, ease out.
+- **Camera**: use `path` + `shots` with the approved preset (see the top of this file). Manual `K()` pushes with whips only when the user asks for a fast, snappy style.
 - **Click**: cursor eases to target, then a short darkening overlay *inside the button shape* (`pressFx`, sin pulse) + cursor scale 0.9. Never scale the button image (doubled edges).
 - **Counters rising**: cover the number with a patch of the card colour and draw text in the product font (font/size/colour/box via use_figma; font woff2 from npm @fontsource).
 - **Rows appearing**: cover table body with white strips, reveal cropped row strips one by one (translateY 26→0, ~70 ms stagger). Row y positions from pixel analysis.
@@ -101,12 +140,12 @@ Render stills with a small Playwright script (`window.render(t)` → screenshot)
 1. **HD preview (1920×1080, 60 fps, motion blur)** of the full video → send to the user for review. Iterate in HD; for changes to one section, render that section as a separate clip for approval, then merge.
 2. **Only after the user confirms the HD version**: render the full video in **4K** (3840×2160: run the same segments with `SCALE=2`, same motion-blur settings). Optionally offer a ~7 s 4K test first. 4K full blur takes ~20 min per 7 s on 2 cores (~2–2.5 h for 45 s) — tell the user the estimate.
 
-Use `scripts/render.js` (Playwright + ffmpeg): renders SB sub-frames per frame across a shutter, averages with `tmix`, writes H.264.
+Use `scripts/render.js` (Playwright + ffmpeg): renders sub-frames per frame across a shutter, averages with `tmix`, writes H.264. With `sub = auto` the blur is adaptive, as the preset asks: samples = ceil(frame-corner travel over a 270° shutter / 1 px), at most 11, one sample on holds (needs the engine's `window.__motion`). Measured: ~5.5 samples per frame on average for the smooth example, so it is also faster than a fixed 6.
 
 `node scripts/render.js page.html out.mp4 fps sub startFrame endFrame [shutter]`
 
 - Argument order: `html out fps sub f0 f1 shutter` — double-check when calling by hand.
-- Split the timeline into segments (≤300 frames). Normal: SB=6, shutter 1. Fast moves (whips, logo zoom): SB 12–16, shutter 0.5–0.6. Generate the list with a small Python script from the fast intervals.
+- Split the timeline into segments (≤300 frames). Smooth style: `auto` everywhere. Fixed counts for the dynamic style: SB=6, shutter 1; fast moves (whips, logo zoom): SB 12–16, shutter 0.5–0.6. Generate the list with a small Python script from the fast intervals.
 - `python3 scripts/segments.py <seconds> "a-b,c-d"` writes `segs.txt`/`list.txt` from the fast intervals.
 - Run 2 in parallel: `export PAGE=/abs/index.html; cat segs.txt | xargs -P 2 -I{} scripts/runseg.sh "{}"`, then `ffmpeg -f concat -safe 0 -i list.txt -c copy out.mp4`. Run in background, monitor with an until-loop.
 - Fixing one part: re-render only the segments covering it and re-concat.

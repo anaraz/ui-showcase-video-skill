@@ -11,6 +11,10 @@ The UI is never redrawn — only exported Figma pixels are animated. Missing sta
 3. Exports frames and components, builds a deterministic HTML animation, checks it with contact sheets.
 4. Renders an HD preview with motion blur; after approval renders the full video in 4K.
 
+## Sub-skills
+
+- `live-site/` — film a deployed website (no Figma) frame by frame on a paused clock: scripted scroll, hovers and clicks, a calm stage with slow camera close-ups, elements that run out of the screen, 16:9 or 4:5 for social feeds, HD preview → 4K. Two worked examples (multi-page overview, single-page close-up film). See `live-site/LIVE-SITE.md`.
+
 ## Requirements
 
 - Claude with skills enabled and the **Figma connector** connected
@@ -36,14 +40,15 @@ Ask Claude something like: *"Make a UI showcase video for our product from these
 ```
 skills/ui-showcase-video/
   SKILL.md              instructions Claude follows
-  engine/runtime.js     deterministic animation engine (camera, cursor, clicks, rows, drawers, sweeps, logo loop)
+  engine/runtime.js     deterministic animation engine: smooth PCHIP camera + zoom preset, camera QA, metrics build-in, cursor, clicks, rows, drawers, sweeps, logo loop
   engine/runtime.css    stage and layer styles
-  scripts/render.js     Playwright + ffmpeg renderer with motion blur (SCALE=2 for 4K)
+  scripts/render.js     Playwright + ffmpeg renderer, fixed or adaptive (sub=auto) motion blur, SCALE=2 for 4K
   scripts/stills.js     frames at given timestamps for checks
   scripts/sheet.py      contact sheet from stills
   scripts/segments.py   render segment list (fast moves get more sub-frames)
   scripts/runseg.sh     resumable segment render
-examples/inteletravel/  full 52.5 s example: scene file, storyboard, WebP assets
+examples/smooth-camera/  14 s example of the default style: preset zooms on one PCHIP path, metrics build-in, adaptive blur
+examples/inteletravel/   52.5 s example of the dynamic style (whips, fast pushes): scene file, storyboard, WebP assets
 ```
 
 ## License

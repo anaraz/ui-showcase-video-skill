@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../skills/ui-showcase-video/engine/runtime.css">
+<style>
+@font-face{font-family:Geist;font-weight:600;src:url(assets/fonts/geist-sans-latin-600-normal.woff2) format('woff2')}
+.num{font:600 36px/40px Geist,sans-serif;color:#09090b;letter-spacing:0}
+</style>
+</head><body>
+<div id="stage"><div id="bg"></div><div id="grid"></div></div>
+<script src="../../skills/ui-showcase-video/engine/runtime.js"></script>
+<script>
+/* Smooth-camera example (default style): one continuous PCHIP path with log-space zoom, the approved zoom preset,
+   metrics that build in when they appear, pages changing under a long glide, adaptive motion blur (render sub = auto).
+   14 s, InteleTravel screens. */
+SR.install();
+SR.setup({W:1440,H:900,fit:0.86,base:'assets/',ext:'.webp'});
+
+const s=sscene('main','mg0');
+// metrics on My bookings: count-ups in the product font (Geist SemiBold 36/40, #09090b) + chart bars
+const n48=countBuild(s,[632,160,56,44],'#fff',{justifyContent:'flex-end'},[560,162,123,40]);
+const nVal=countBuild(s,[1236,166,152,46],'#fff',{justifyContent:'flex-end'},[1100,170,284,40]);
+[n48,nVal].forEach(n=>n.tx.classList.add('num'));
+const bars=barsBuild(s,'mg0',[802,886,979,1073,1166,1260,1354].map(x=>[x-10,282,20,280]));
+// reporting: goal ring sweeps when the page appears
+const ring=ringBuild(s,'rp0',1270,599,78,62);
+// generate-report sheet slides in over the reports list
+const sheet=drawer(s,'rp4',763);
+
+// camera: shots from the preset; the glide to the gauge carries the page change (no stop at the cut)
+const W0=[720-960/0.86,450-540/0.86,720+960/0.86,450+540/0.86];   // the stage at zoom 1: crop never leaves it
+const CAM=path([
+  [0,720,450,1.00],[0.5,720,450,1.00],
+  ...shots([{t:1.9,x:1150,y:205,z:'kpi'},                 // Total value, numbers counting
+            {t:4.0,x:1060,y:400,z:'section'},             // chart row
+            {t:7.6,x:1250,y:560,z:'gauge'},               // long glide; page changes to Reporting at 6.2
+            {t:10.3,x:1100,y:330,z:'sheet'}]),            // Generate report sheet
+  [12.8,720,450,1.10],[14,720,450,1.10]],{clamp:W0});
+
+const TOT=14;
+window.render=function(t){
+  t=clamp(t,0,TOT);only('main');
+  runScene(s,t,{imgs:[[0,'mg0'],[6.2,'rp0'],[8.6,'rp2']],cam:CAM,
+    upd:t=>{const mg=t<6.2,rp=t>=6.2&&t<8.6;
+      countUpd(n48,t,0.25,1.4,'48',mg);countUpd(nVal,t,0.35,1.6,'$36,370',mg);
+      barsUpd(bars,t,0.3,mg,.07,.7);
+      ringUpd(ring,t,6.35,7.3,rp);
+      drawerUpd(sheet,t,8.8,TOT+1);}});
+};
+preload(['mg0','rp0','rp2','rp4']);
+window.render(0);
+</script>
+</body></html>
