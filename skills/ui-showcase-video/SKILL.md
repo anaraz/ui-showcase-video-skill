@@ -59,7 +59,7 @@ Do not start building until links and the order are confirmed.
 
 ## 2. Analyze references
 
-For every reference video: `ffprobe` duration, then a contact sheet `ffmpeg -i ref.mov -vf "fps=N/dur,scale=480:-1,tile=4x3" -frames:v 1 sheet.png` and read it. Note transition types (whip pan, circle reveal, diagonal sweep, card stack lift+blur, pill wall highlight), camera behaviour and timing per scene, and map each to a scene of the story.
+For every reference video: `ffprobe` duration, then a contact sheet `ffmpeg -i ref.mov -vf "fps=N/dur,scale=480:-1,tile=4x3" -frames:v 1 sheet.png` and read it. Note transition types (whip pan, circle reveal, diagonal sweep, card stack lift+blur, pill wall highlight, and the launch presets in section 5: card rush, wheel, prompt send, integration flow, expand & fill, snap board, chart morph, page tour, stack & build, ui unfold, spin cut, hover drop, desk reveal, horizon title), camera behaviour and timing per scene, and map each to a scene of the story.
 
 ## 3. Make the design data realistic (in Figma, from the provided links)
 
@@ -113,6 +113,44 @@ Engine API (`SR.*`, globals after `install()`):
 - Scenes: `scene(id)`, `sscene(id,first)`, `addPress`, `runScene(s,t,{imgs,cam,cur,upd})`, `only(...ids)`, `whip(a,b,t,t0)`.
 - Recipes: `rowsBuild/rowsUpd`, `popUpd`, `badgeUpd`, `drawer/drawerUpd`, `typeUpd`, `sweep`, `barsBuild/barsUpd`, `ringBuild/ringUpd`, `logo/logoUpd`, `preload`.
 - Tools in `scripts/`: `stills.js` (frames at timestamps), `sheet.py` (contact sheet), `segments.py` (render segment list), `runseg.sh` (resumable segment render), `render.js`.
+
+### Launch presets (`engine/fx.js`)
+
+Load `fx.js` after `runtime.js`. There are 14 scene-level techniques, analysed from launch reels; `examples/launch-presets/` shows all of them in 39 s.
+- Each builder takes `(scene, opts)` and returns `f(t)`. Call it from `window.render`.
+- Pieces are cut from exports with `{src, size, r, k}`, so the UI is still never redrawn.
+- `size` is the export's plane: desktop `[1440,900]`, mobile `[390,893]`.
+
+| Preset | What happens | Use it for (story block) |
+|---|---|---|
+| `fx.cardRush` | Screens on a ring spinning around Y decelerate, then the hero screen pushes to full frame | Opener / logo-in that lands on the main screen; UI library intro |
+| `fx.wheel` | The same ring, spinning around X | Opener or outro; it can land on the first screen of the loop |
+| `fx.prompt` | Oversized input over a blurred screen: I-beam click, focus glow, typing, send | AI features, search, chat, first step of a happy path |
+| `fx.flow` | Node cards joined by curves that draw in; a dot runs the line and the camera follows node to node | Integrations, automations, multi-step pipelines, secondary flows |
+| `fx.expand` | A tilted screen where a card or button opens into its panel (the clip grows) and the panel rows fill in | Opening a detail, drawer or modal from a list (editorial / dynamic camera) |
+| `fx.board` | Cards fly in scattered and snap into a grid with overshoot; an accent pops | Feature grid, compliance / security badges, bento summary, UI library |
+| `fx.morph` | Element A collapses to a pill, then a dot, then travels and opens into element B | Dashboard showcase: one metric or chart leads to the next |
+| `fx.tour` | A frosted glass panel grows over the page, the page changes under it, the glass shrinks onto the next focus; optional caption | Secondary pages tour, feature pages with one-line captions |
+| `fx.stack` | Layout guides draw in, then rows or blocks build into them, then the guides fade | Table / list pages, a new page loading, layout-system moments |
+| `fx.unfold` | Cards stand up from the floor one by one, with a reflection | Content cards, templates, listings, a row of mobile screens |
+| `fx.spin` | Layered UI spins in from edge-on and its layers separate in depth (`out:true` spins away) | Section transition, "how it is built" / component breakdown |
+| `fx.drop` | A card hovers above a tilted dark plane and drops onto it; the shadow tightens and the camera slides | Single feature or release note, dark-mode block |
+| `fx.device` | The full-frame screen pulls back into a monitor: a desk photo with `bg` + `quad` corners, or a built-in frame | Desktop showcase in context, outro, "Device frame" look |
+| `fx.horizon` | A big title over a glowing planet horizon; tracking tightens and the blur clears | Text block: product name, launch line, outro title |
+
+Rules:
+- **Fast presets are transitions, not camera moves.** `cardRush`, `wheel` and `spin` exceed the smooth-camera speed limits. Use them only:
+  - once, as an opener or a section cut;
+  - or when the character is Bold or the camera is Dynamic.
+
+  For a calm video, slow them down: `turns ≤ .75`, `d ≥ 2.4`. `camcheck` flags them; that is expected only for these.
+- **One hero preset per story block.** Use at most 4 different presets in a 30 s video, and never two 3D spins in a row.
+- **Match the preset to the user's motion preferences** (Builder → Motion preferences). If a preference has no place in the design, say so instead of forcing it.
+- **Typing, morph targets, opened panels and device quads come from real states.**
+  - `prompt.typed` is a typed-state export from Figma; `text` is a draft-only fallback.
+  - `expand.panel` is the full-screen export of the opened state.
+  - A desk photo needs a licence and its 4 screen corners.
+- **Motion blur works out of the box.** Presets set `scene.motionRef`, so `__motion` measures the moving element and `render.js sub=auto` blurs the spins.
 
 Patterns that worked:
 - **Intro collage**: frames/components on a tilted plane (rotX ~44°, rotZ ~-24°, scale .34) easing to flat full screen; floating components fly outward.

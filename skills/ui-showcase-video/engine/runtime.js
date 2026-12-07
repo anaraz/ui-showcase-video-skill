@@ -158,7 +158,7 @@ SR.shots=list=>{const keys=[];for(const s of list){const pr=typeof s.z=='string'
 function snap(){const o={};for(const k of ORDER){const s=SC[k];if(!s.L.classList.contains('on'))continue;
   const m=/translateX\(([-\d.e]+)px\)/.exec(s.L.style.transform||'');const tx=m?+m[1]:0;
   if(s.c._cam&&!/rotate/.test(s.c.style.transform))o[k]={c:s.c._cam.slice(),tx};
-  else{const ref=s.c.firstElementChild;if(!ref)continue;const r=ref.getBoundingClientRect();o[k]={r:[r.left,r.top,r.right,r.bottom]};}}return o;}
+  else{const ref=s.motionRef||s.c.firstElementChild;if(!ref)continue;const r=ref.getBoundingClientRect();o[k]={r:[r.left,r.top,r.right,r.bottom]};}}return o;}
 /* what the eye sees: how far the content under each frame corner moves (same measure as live-site/camcheck.py) */
 function travel(a,b){if(a.c&&b.c){const [cx,cy,s]=a.c,[cx2,cy2,s2]=b.c;let m=0;
     for(const qx of [0,C.stageW])for(const qy of [0,C.stageH]){const px=cx+(qx-C.stageW/2)/s,py=cy+(qy-C.stageH/2)/s;

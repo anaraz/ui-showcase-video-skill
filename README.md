@@ -42,12 +42,14 @@ skills/ui-showcase-video/
   SKILL.md              instructions Claude follows
   engine/runtime.js     deterministic animation engine: smooth PCHIP camera + zoom preset, camera QA, metrics build-in, cursor, clicks, rows, drawers, sweeps, logo loop
   engine/runtime.css    stage and layer styles
+  engine/fx.js          14 launch presets: card rush, wheel reveal, AI prompt send, integration flow, expand & fill, snap board, chart morph, page tour, stack & build, ui unfold, spin cut, hover drop, desk reveal, horizon title
   scripts/render.js     Playwright + ffmpeg renderer, fixed or adaptive (sub=auto) motion blur, SCALE=2 for 4K
   scripts/stills.js     frames at given timestamps for checks
   scripts/sheet.py      contact sheet from stills
   scripts/segments.py   render segment list (fast moves get more sub-frames)
   scripts/runseg.sh     resumable segment render
 examples/smooth-camera/  14 s example of the default style: preset zooms on one PCHIP path, metrics build-in, adaptive blur
+examples/launch-presets/ 39 s reel showing all 14 launch presets on the InteleTravel screens
 examples/inteletravel/   52.5 s example of the dynamic style (whips, fast pushes): scene file, storyboard, WebP assets
 ```
 

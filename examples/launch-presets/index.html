@@ -1,0 +1,83 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../skills/ui-showcase-video/engine/runtime.css">
+<style>
+@font-face{font-family:Geist;font-weight:600;src:url(../smooth-camera/assets/fonts/geist-sans-latin-600-normal.woff2) format('woff2')}
+</style>
+</head><body>
+<div id="stage"><div id="bg"></div><div id="grid"></div></div>
+<script src="../../skills/ui-showcase-video/engine/runtime.js"></script>
+<script src="../../skills/ui-showcase-video/engine/fx.js"></script>
+<script>
+/* All 14 launch presets (engine/fx.js) in one 39 s reel, InteleTravel screens. Timeline in README.md. */
+SR.install();
+SR.setup({W:1440,H:900,fit:0.86,base:'../inteletravel/assets/',ext:'.webp'});
+const MOB=[390,893];                                   // mobile export plane (1170×2679 @3x)
+const DARK='radial-gradient(70% 60% at 50% 30%,#2a2340,#120f1c 70%)', NAVY='radial-gradient(80% 70% at 50% 20%,#1b1f5e,#0b0d2a 75%)';
+const sc=(id,bg)=>{const s=scene(id);if(bg)s.L.style.background=bg;return s;};
+const F={};
+
+// 1 card rush
+const s1=sc('rush',DARK);
+F.rush=fx.cardRush(s1,{srcs:['home','mg0','rp0','pl1','pr0','le1','ce0','ev0'],t0:.2,d:1.8,turns:1.25,dz:.9,w:760});
+// 2 AI prompt send (production: typed:{src,r,at} from a typed-state export instead of text)
+const s2=sc('prompt');
+F.prompt=fx.prompt(s2,{bg:'home',pill:{src:'m1',size:MOB,r:[28,212,334,48]},k:4.4,cover:[40,10,74,28],
+  text:'Venice for 3 nights in May',textAt:[44,13.5],font:'400 64px/1.2 Geist,Inter,sans-serif',color:'#1d1d22',move:3.35,t0:3.9,t1:5.2,send:5.65});
+// 3 integration flow
+const s3=sc('flow','linear-gradient(160deg,#eef1fb,#dfe5f5)');
+F.flow=fx.flow(s3,{nodes:[{src:'home',r:[240,242,520,256],at:[0,300],k:.9},{src:'home',r:[777,242,342,256],at:[760,40],k:.9},{src:'rp0',r:[1127,455,288,288],at:[1420,330],k:.9}],t0:6.5,each:1.25,z:1.75});
+// 4 expand & fill
+const s4=sc('expand','linear-gradient(160deg,#f4f3f8,#e6e4ee)');
+F.expand=fx.expand(s4,{src:'rp2',from:[1228,172,164,36],panel:'rp4',to:[763,0,677,900],rowsCover:[763,120,677,780],
+  rows:[[787,128,627,170],[787,312,627,126],[787,468,627,100],[787,596,300,44],[1272,686,141,36]],t0:10.0,d:1.0});
+// 5 snap board
+const s5=sc('board',DARK);const X=190+190,Y=190+60,k8=.8;
+F.board=fx.board(s5,{t0:12.3,stg:.08,cards:[
+  {src:'home',r:[240,242,520,256],to:[X,Y],k:k8},{src:'mg0',r:[240,147,467,267],to:[X,Y+230],k:k8},
+  {src:'rp0',r:[240,156,580,74],to:[X+440,Y],k:k8},{src:'rp0',r:[836,156,580,74],to:[X+440,Y+72],k:k8},
+  {src:'rp0',r:[240,246,580,74],to:[X+440,Y+144],k:k8},{src:'rp0',r:[836,246,580,74],to:[X+440,Y+216],k:k8},
+  {src:'home',r:[777,242,342,256],to:[X+440,Y+295],k:k8},{src:'mg0',r:[240,431,467,256],to:[X+735,Y+295],k:k8},
+  {src:'rp0',r:[1127,455,288,288],to:[X+930,Y],k:k8}],pop:{src:'rp0',r:[1352,812,72,72],to:[X+1105,Y-30],k:1,rad:36,t:13.9}});
+// 6 chart morph
+const s6=sc('morph',NAVY);
+F.morph=fx.morph(s6,{a:{src:'mg0',r:[724,147,692,540],at:[614,270],k:1},b:{src:'rp0',r:[1127,455,288,288],at:[787,367],k:1.2},t0:15.1,d:1.8,color:'#6366f1'});
+// 7 page tour
+const s7=sc('tour','linear-gradient(170deg,#9bb7d9,#e9d9c8 60%,#c9a98e)');
+F.tour=fx.tour(s7,{first:'home',steps:[{t:17.8,from:[256,366,488,40],src:'rp0',to:[1127,455,288,288],d:1.2},{t:19.3,from:[1127,455,288,288],src:'mg0',to:[724,147,692,540],d:1.2}],
+  caption:{text:'Every detail.',t0:18.4,t1:20.8}});
+// 8 stack & build
+const s8=sscene('stack','rp2');const ROWS=[0,1,2,3,4,5,6,7].map(i=>[256,300+56*i,1144,56]);
+F.stack=fx.stack(s8,{src:'rp2',cover:[241,300,1174,452],guides:{y:[300,356,412,468,524,580,636,692,748],x:[264,700,925,1085,1330]},blocks:ROWS,t0:21.0});
+const CAM8=path([[20.8,830,520,1.35],[23.4,830,500,1.42]]);
+// 9 ui unfold
+const s9=sc('unfold');
+F.unfold=fx.unfold(s9,{t0:23.55,items:[{src:'home',r:[240,242,520,256],at:[266,330],k:1.17},{src:'home',r:[777,242,342,256],at:[914,330],k:1.17},{src:'rp0',r:[1127,455,288,288],at:[1354,330],k:1.04}]});
+// 10 spin cut
+const s10=sc('spin','linear-gradient(160deg,#eef0f8,#dcdff0)');const LX=384,LY=180,L8=.8;
+F.spin=fx.spin(s10,{t0:25.7,d:1.15,layers:[
+  {src:'rp0',r:[0,0,215,900],at:[LX,LY],k:L8,z:0},{src:'rp0',r:[240,156,1176,164],at:[LX+240*L8,LY+156*L8],k:L8,z:70},
+  {src:'rp0',r:[240,455,862,290],at:[LX+240*L8,LY+455*L8],k:L8,z:140},{src:'rp0',r:[1127,455,288,288],at:[LX+1127*L8,LY+455*L8],k:L8,z:230}]});
+// 11 hover drop
+const s11=sc('drop','radial-gradient(70% 70% at 40% 30%,#22222c,#0c0c11 75%)');
+F.drop=fx.drop(s11,{item:{src:'rp0',r:[240,455,862,290],k:1.1},t0:27.85,d:1.1,h:280});
+// 12 desk reveal (built-in monitor; pass bg:{src,size}+quad for a desk photo)
+const s12=sc('device');
+F.device=fx.device(s12,{src:'mg0',t0:29.95,d:1.8});
+// 13 horizon title
+const s13=sc('horizon');
+F.horizon=fx.horizon(s13,{text:'InteleTravel',sub:'Plan every trip in one place',t0:32.5,d:2.2});
+// 14 wheel reveal
+const s14=sc('wheel',DARK);
+F.wheel=fx.wheel(s14,{srcs:['pl1','pl2','pl3','pl4','pl5','pl6','rd0','home'],land:7,t0:35.5,d:1.9,turns:1,dz:.9,w:820});
+
+const CUTS=[[0,'rush'],[3.2,'prompt'],[6.2,'flow'],[9.4,'expand'],[12.2,'board'],[14.8,'morph'],[17.4,'tour'],[20.8,'stack'],
+  [23.4,'unfold'],[25.6,'spin'],[27.6,'drop'],[29.6,'device'],[32.4,'horizon'],[35.4,'wheel']];
+const TOT=39;
+window.render=function(t){t=clamp(t,0,TOT);let id=CUTS[0][1];for(const [ti,k] of CUTS)if(t>=ti)id=k;only(id);
+  if(id=='stack')runScene(s8,t,{imgs:[[0,'rp2']],cam:CAM8,upd:F.stack});
+  else F[id](t);};
+preload(['home','mg0','rp0','rp2','rp4','pl1','pl2','pl3','pl4','pl5','pl6','rd0','pr0','le1','ce0','ev0','m1']);
+window.render(0);
+</script>
+</body></html>
